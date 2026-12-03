@@ -36,6 +36,15 @@ CLAUDE.md    — 开发指南
 | `_selectedSize` / `_dragStarted` | 手机端选中尺寸 / 拖拽标记 |
 | `setupDeviceDrag()` | 设备块鼠标拖拽移动（mousedown/move/up，带克隆体） |
 | `_dragState` | 设备拖拽状态：{ dev, startY, offsetY, clone, isDragging, block } |
+| `setupCopyMode()` | 复制模式事件绑定（复制按钮 / 指针移动 / 点击放置 / 滚动重算） |
+| `startCopyMode(dev)` / `endCopyMode()` | 进入 / 退出复制模式：半透明预览块 + 底部提示条 |
+| `updateCopyPreview(x, y)` | 按指针位置计算并摆放预览块（吸附最近空位，放不下显示红色虚线） |
+| `findNearestFreePos(uPos, uSize)` | 从目标 U 位向上/下搜索最近可放空位 |
+| `placeCopy(uPos)` | 按源设备名称/颜色/尺寸生成副本并渲染（保持复制模式可连续放置） |
+| `copyDevice(id)` / `copyFromModal()` | 从设备块/设备列表/编辑弹窗进入复制模式 |
+| `isInsideRack(x, y)` | 命中测试判断指针是否真的在机柜可视区域内（兼容移动端裁切） |
+| `_copyState` | 复制状态：{ dev, ghost, target, lastX, lastY, downX, downY, downInRack, moved, gestureType, downOnCopy } |
+| `_copyCount` | 本轮复制模式已放置的副本数（提示条显示「已放置 N 个」） |
 | `recalcUHeight()` | 动态计算每 U 像素高度，确保机柜适配视口 |
 
 ## 设备面板
@@ -59,6 +68,14 @@ CLAUDE.md    — 开发指南
 - 再次点击已选中卡片或点空白处取消选中
 - 设置面板移至底部，点击标题栏折叠/展开（默认折叠）
 - 布局紧凑，触控区域加大
+
+**复制已放置的设备（桌面端 + 手机端）：**
+- 入口：悬停设备块右上角「复制」图标 / 右侧设备列表右侧「复制」图标 / 双击设备块在弹窗中点「复制设备」
+- 两种放法：① 按住复制图标直接拖到目标位置松手；② 点一下图标，再点机柜里的目标位置
+- 进入复制模式后，鼠标移动或手指在机柜上移动会显示半透明预览，自动吸附到最近的可放空位
+- 放置后保持复制模式，可连续放置多个相同设备，提示条显示「已放置 N 个」
+- 副本沿用原设备的名称、颜色、尺寸（无需重新命名）
+- 退出：Esc、提示条「取消」、清空全部、切换机柜高度、从左侧拖入新设备
 
 ## 机柜尺寸
 
