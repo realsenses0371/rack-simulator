@@ -283,6 +283,40 @@ body {
 .device-block:hover .dev-delete { opacity: 1; }
 .device-block .dev-delete:hover { background: var(--danger); }
 
+/* 复制按钮 */
+.device-block .dev-copy {
+  position: absolute;
+  border-radius: 3px;
+  border: none;
+  background: rgba(0,0,0,0.4);
+  color: #fff;
+  cursor: copy;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.1s, color 0.1s;
+  line-height: 1;
+  padding: 0;
+}
+.device-block:hover .dev-copy { opacity: 1; }
+.device-block .dev-copy:hover { background: var(--accent); color: #1e1e2e; }
+.device-block .dev-copy:active { transform: scale(0.92); }
+
+/* 复制中的源设备 */
+.device-block.copy-source {
+  outline: 2px dashed rgba(255,255,255,0.85);
+  outline-offset: -3px;
+}
+.device-block.just-copied { animation: copyFlash 0.7s ease; }
+@keyframes copyFlash {
+  0% { box-shadow: 0 0 0 3px rgba(255,255,255,0.9); filter: brightness(1.55); }
+  100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+}
+
 .device-block .dev-move {
   border: none;
   background: rgba(0,0,0,0.35);
@@ -304,6 +338,78 @@ body {
   pointer-events: none;
 }
 .device-block:hover .dev-move.disabled { opacity: 0.18; }
+
+/* ===== 复制设备：放置预览 + 提示条 ===== */
+.rack-body.copy-mode { cursor: copy; user-select: none; }
+.rack-body.copy-mode .device-block { cursor: copy; }
+
+.copy-ghost {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  border-radius: 4px;
+  border: 2px dashed rgba(255,255,255,0.9);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.92;
+  box-sizing: border-box;
+}
+.copy-ghost.invalid { border-color: var(--danger); opacity: 0.55; }
+.copy-ghost .copy-ghost-label {
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.copy-ghost.compact .copy-ghost-label { display: none; }
+
+.copy-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 9px 14px;
+  background: rgba(37,37,54,0.97);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+  z-index: 300;
+}
+.copy-hint.hidden { display: none; }
+/* 提示条本身不挡鼠标，只有按钮可点，避免机柜底部被遮住 */
+.copy-hint { pointer-events: none; }
+.copy-hint .copy-cancel { pointer-events: auto; }
+.copy-hint b { color: var(--accent); font-weight: 600; }
+.copy-hint .copy-hint-key { font-size: 11px; color: var(--text-dim); }
+.copy-hint .copy-hint-count { font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.copy-hint .copy-hint-count:empty { display: none; }
+.copy-hint .copy-cancel {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.copy-hint .copy-cancel:hover { border-color: var(--danger); color: var(--danger); }
 
 /* ===== 右侧 - 设置面板 ===== */
 .setting-group {
@@ -417,6 +523,24 @@ body {
 .device-list-item .item-info { flex: 1; min-width: 0; }
 .device-list-item .item-name { font-weight: 500; }
 .device-list-item .item-pos { color: var(--text-dim); font-size: 10px; }
+.device-list-item .list-copy {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.1s, color 0.1s;
+  padding: 0;
+}
+.device-list-item:hover .list-copy { opacity: 0.9; }
+.device-list-item .list-copy:hover { background: var(--accent); color: #1e1e2e; }
 
 /* ===== 编辑弹窗 ===== */
 .modal-overlay {
@@ -503,8 +627,9 @@ body {
   display: flex;
   gap: 8px;
   margin-top: 20px;
+  flex-wrap: nowrap;
 }
-.modal-actions .btn { margin-bottom: 0; }
+.modal-actions .btn { margin-bottom: 0; padding-left: 8px; padding-right: 8px; }
 
 .empty-hint {
   text-align: center;
@@ -610,6 +735,20 @@ body {
   .modal input[type="text"] { font-size: 16px; } /* 防止 iOS 缩放 */
   .color-row { gap: 6px; }
   .modal .color-swatch { width: 24px; height: 24px; }
+}
+
+/* 触屏设备：复制/删除按钮常显，避免找不到入口 */
+@media (hover: none) {
+  .device-block .dev-copy,
+  .device-block .dev-delete { opacity: 0.85; }
+  .device-block .dev-move { opacity: 0.7; }
+  .device-block .dev-move.disabled { opacity: 0.2; }
+  .device-list-item .list-copy { opacity: 0.8; }
+}
+
+@media (max-width: 480px) {
+  .copy-hint { font-size: 12px; padding: 8px 12px; gap: 8px; }
+  .copy-hint .copy-hint-key { display: none; }
 }
 </style>
 </head>
@@ -731,10 +870,19 @@ body {
     </div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-outline" id="modalCopy" style="display:none;" onclick="copyFromModal()"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>复制设备</button>
       <button class="btn btn-outline btn-danger" id="modalDelete" style="display:none;" onclick="deleteFromModal()">删除设备</button>
       <button class="btn btn-primary" onclick="confirmModal()">确认</button>
     </div>
   </div>
+</div>
+
+<!-- ===== 复制设备提示条 ===== -->
+<div class="copy-hint hidden" id="copyHint">
+  <span>📋 复制「<b id="copyHintName"></b>」</span>
+  <span class="copy-hint-key">拖动或点击机柜中的位置放置 · 可连续放置 · Esc 退出</span>
+  <span class="copy-hint-count" id="copyHintCount"></span>
+  <button class="copy-cancel" type="button" onclick="endCopyMode()">取消</button>
 </div>
 
 <script>
@@ -794,19 +942,28 @@ const $modalOverlay = document.getElementById('modalOverlay');
 const $modalName = document.getElementById('modalName');
 const $modalTitle = document.getElementById('modalTitle');
 const $modalDelete = document.getElementById('modalDelete');
+const $modalCopy = document.getElementById('modalCopy');
 const $colorRow = document.getElementById('colorRow');
 const $presetRow = document.getElementById('presetRow');
 const $statUsed = document.getElementById('statUsed');
 const $statFree = document.getElementById('statFree');
+const $copyHint = document.getElementById('copyHint');
+const $copyHintName = document.getElementById('copyHintName');
+const $copyHintCount = document.getElementById('copyHintCount');
 
 // 设备拖拽移动
 let _dragState = null; // { dev, startY, offsetY, clone, isDragging, block }
+
+// 复制设备状态：{ dev, ghost, target, lastX, lastY, downX, downY, downInRack, moved, gestureType, downOnCopy }
+let _copyState = null;
+let _copyCount = 0; // 本轮复制模式已放置的副本数
 
 // ==================== 初始化 ====================
 function init() {
   setupDragFromPalette();
   setupDropOnRack();
   setupDeviceDrag();
+  setupCopyMode();
   setupHeightButtons();
   setupColorRow();
   setupPresetRow();
@@ -912,6 +1069,7 @@ function renderDeviceBlock(dev) {
   block.style.backgroundColor = dev.color;
   block.style.gap = gap + 'px';
   block.dataset.id = dev.id;
+  if (_copyState && _copyState.dev.id === dev.id) block.classList.add('copy-source');
 
   const arrowsHTML = arrVertical ? `
     <div class="dev-arrows" style="position:absolute;left:${arrLeft}px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:1px;">
@@ -929,9 +1087,14 @@ function renderDeviceBlock(dev) {
     </div>
   `;
 
+  const copyRight = btnRight + btnSize + 3;
+  const copyIcon = `<svg viewBox="0 0 16 16" width="${btnSize - 5}" height="${btnSize - 5}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>`;
+
   block.innerHTML = arrowsHTML + `
     <span class="dev-name" style="font-size:${nameSize}px">${escapeHTML(dev.name)}</span>
     ${showSizeLabel ? `<span class="dev-size-label" style="font-size:${Math.max(7, nameSize-2)}px">${dev.uSize}U</span>` : ''}
+    <button class="dev-copy" data-id="${dev.id}" title="复制此设备：按住拖到目标位置，或点一下再到机柜里点目标位置"
+      style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${copyRight}px;">${copyIcon}</button>
     <button class="dev-delete" data-id="${dev.id}" style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${btnRight}px;font-size:${btnSize-6}px">×</button>
   `;
 
@@ -951,6 +1114,7 @@ function renderDeviceBlock(dev) {
   });
 
   block.addEventListener('dblclick', (e) => {
+    if (_copyState) return; // 复制模式下双击用于连续放置，不打开编辑
     openEditModal(dev.id);
   });
 
@@ -1000,6 +1164,7 @@ function setupDragFromPalette() {
     // 桌面拖拽
     card.addEventListener('dragstart', (e) => {
       _dragStarted = true;
+      endCopyMode();
       const size = parseInt(card.dataset.size);
       _dragSize = size;
       e.dataTransfer.setData('application/json', JSON.stringify({ uSize: size }));
@@ -1024,6 +1189,7 @@ function setupDragFromPalette() {
         clearSelection(); // 再次点击取消选中
       } else {
         clearSelection();
+        endCopyMode();
         _selectedSize = size;
         card.classList.add('selected');
       }
@@ -1211,11 +1377,14 @@ function moveDeviceDown(id) {
 // ==================== 设备拖拽移动 ====================
 function setupDeviceDrag() {
   $rackBody.addEventListener('mousedown', (e) => {
+    // 复制模式下不启动设备拖拽
+    if (_copyState) return;
     // 只在设备块本体上启动拖拽（排除箭头和删除按钮）
     const block = e.target.closest('.device-block');
     if (!block) return;
     if (e.target.classList.contains('dev-move')) return;
     if (e.target.classList.contains('dev-delete')) return;
+    if (e.target.closest('.dev-copy')) return;
 
     const id = parseInt(block.dataset.id);
     const dev = findDevice(id);
@@ -1307,7 +1476,232 @@ function setupDeviceDrag() {
   });
 }
 
+// ==================== 复制设备 ====================
+// 复制一台已放置的设备，再拖/点到目标位置放置；可连续放置多个相同设备
+function setupCopyMode() {
+  // 设备块上的复制按钮（事件委托，重新渲染后依然有效）
+  $rackBody.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest && e.target.closest('.dev-copy');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const dev = findDevice(parseInt(btn.dataset.id));
+    if (dev) startCopyMode(dev);
+  }, true);
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!_copyState) return;
+    _copyState.downX = e.clientX;
+    _copyState.downY = e.clientY;
+    _copyState.moved = false;
+    _copyState.downInRack = isInsideRack(e.clientX, e.clientY);
+    _copyState.gestureType = e.pointerType || 'mouse';
+    _copyState.downOnCopy = !!(e.target.closest && e.target.closest('.dev-copy'));
+    updateCopyPreview(e.clientX, e.clientY);
+  }, true);
+
+  document.addEventListener('pointermove', (e) => {
+    if (!_copyState) return;
+    if (_copyState.downX !== null &&
+        Math.hypot(e.clientX - _copyState.downX, e.clientY - _copyState.downY) > 10) {
+      _copyState.moved = true;
+    }
+    updateCopyPreview(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('pointerup', (e) => {
+    if (!_copyState) return;
+    const st = _copyState;
+    const t = e.target;
+    // 点在按钮（复制/删除/上下箭头/提示条取消/弹窗按钮）上时不放置
+    if (t && t.closest && (t.closest('button') || t.closest('#modalOverlay'))) return;
+    // 触屏上在机柜内滑动（滚动）时不要误放；鼠标拖拽和从复制按钮起手的拖动都视为“拖副本”
+    const touchLike = st.gestureType === 'touch' || st.gestureType === 'pen';
+    if (touchLike && st.moved && st.downInRack && !st.downOnCopy) return;
+    if (!isInsideRack(e.clientX, e.clientY)) return;
+
+    updateCopyPreview(e.clientX, e.clientY);
+    if (_copyState && _copyState.target !== null) {
+      placeCopy(_copyState.target);
+    } else {
+      shakeElement($rackBody);
+    }
+  });
+
+  // 滚动 / 窗口尺寸变化时重新对齐预览
+  const refresh = () => { if (_copyState) updateCopyPreview(); };
+  window.addEventListener('scroll', refresh, true);
+  window.addEventListener('resize', refresh);
+}
+
+function isInsideRack(x, y) {
+  if (typeof x !== 'number' || typeof y !== 'number') return false;
+  // 用命中测试判断，避免机柜被滚动容器裁掉的部分也算“在机柜里”
+  const el = document.elementFromPoint(x, y);
+  return !!(el && $rackBody.contains(el));
+}
+
+function copyDevice(id) {
+  const dev = findDevice(id);
+  if (dev) startCopyMode(dev);
+}
+
+function copyFromModal() {
+  const dev = findDevice(state.editingId);
+  if (!dev) return;
+  closeModal();
+  startCopyMode(dev);
+}
+
+function startCopyMode(dev) {
+  if (!dev) return;
+  const sameDev = !!(_copyState && _copyState.dev && _copyState.dev.id === dev.id);
+  clearSelection();
+  if (_copyState && _copyState.ghost) _copyState.ghost.remove();
+  $rackBody.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
+
+  const ghost = document.createElement('div');
+  ghost.className = 'copy-ghost';
+  ghost.style.background = dev.color;
+  ghost.innerHTML = `<span class="copy-ghost-label">${escapeHTML(dev.name)}</span>`;
+  ghost.style.display = 'none';
+  $rackBody.appendChild(ghost); // 放进机柜内，随机柜滚动/裁切
+
+  _copyState = {
+    dev,
+    ghost,
+    target: null,
+    lastX: null,
+    lastY: null,
+    downX: null,
+    downY: null,
+    downInRack: false,
+    moved: false,
+    gestureType: null,
+    downOnCopy: false,
+  };
+
+  // 同一个设备重新起手（比如按住复制图标拖），保留已放置计数
+  if (!sameDev) {
+    _copyCount = 0;
+    $copyHintCount.textContent = '';
+  }
+  $copyHintName.textContent = dev.name;
+  $copyHint.classList.remove('hidden');
+  $rackBody.classList.add('copy-mode');
+
+  // 源设备加虚线框（重新渲染后由 renderDeviceBlock 保持）
+  const srcEl = $rackBody.querySelector(`.device-block[data-id="${dev.id}"]`);
+  if (srcEl) {
+    srcEl.classList.add('copy-source');
+    // 立即在源设备附近显示预览，明确告诉用户已经进入复制模式
+    const r = srcEl.getBoundingClientRect();
+    updateCopyPreview(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2));
+  }
+}
+
+function endCopyMode() {
+  if (!_copyState) return;
+  if (_copyState.ghost) _copyState.ghost.remove();
+  _copyState = null;
+  _copyCount = 0;
+  $copyHintCount.textContent = '';
+  $copyHint.classList.add('hidden');
+  $rackBody.classList.remove('copy-mode');
+  state._hoverU = null;
+  state._hoverSize = null;
+  updateSlotHighlights();
+  $rackBody.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
+}
+
+// 从目标 U 位向外找最近的可用位置（先向上找，再向下找）
+function findNearestFreePos(uPos, uSize) {
+  const maxU = state.rackHeight - uSize + 1;
+  if (maxU < 1) return null;
+  const start = Math.max(1, Math.min(maxU, uPos));
+  if (canPlaceDevice(start, uSize)) return start;
+  for (let d = 1; d <= state.rackHeight; d++) {
+    if (start - d >= 1 && canPlaceDevice(start - d, uSize)) return start - d;
+    if (start + d <= maxU && canPlaceDevice(start + d, uSize)) return start + d;
+  }
+  return null;
+}
+
+function updateCopyPreview(clientX, clientY) {
+  if (!_copyState) return;
+  const st = _copyState;
+  if (clientX !== undefined) st.lastX = clientX;
+  if (clientY !== undefined) st.lastY = clientY;
+  if (st.lastX === null || st.lastY === null) return;
+
+  const rect = $rackBody.getBoundingClientRect();
+  const ghost = st.ghost;
+
+  if (!isInsideRack(st.lastX, st.lastY)) {
+    ghost.style.display = 'none';
+    st.target = null;
+    state._hoverU = null;
+    state._hoverSize = null;
+    updateSlotHighlights();
+    return;
+  }
+
+  const maxU = Math.max(1, state.rackHeight - st.dev.uSize + 1);
+  const raw = Math.floor((st.lastY - rect.top) / state.uHeight) + 1;
+  const clamped = Math.max(1, Math.min(maxU, raw));
+  const target = findNearestFreePos(clamped, st.dev.uSize);
+  st.target = target;
+
+  ghost.style.display = 'flex';
+  if (ghost.parentNode !== $rackBody) $rackBody.appendChild(ghost);
+  const ghostH = st.dev.uSize * state.uHeight - 4;
+  ghost.style.height = ghostH + 'px';
+  ghost.classList.toggle('compact', ghostH < 24);
+  ghost.style.left = '3px';
+  ghost.style.right = '3px';
+  ghost.style.top = ((target === null ? clamped : target) - 1) * state.uHeight + 2 + 'px';
+  ghost.classList.toggle('invalid', target === null);
+
+  if (target === null) {
+    state._hoverU = null;
+    state._hoverSize = null;
+  } else {
+    state._hoverU = target;
+    state._hoverSize = st.dev.uSize;
+  }
+  updateSlotHighlights();
+}
+
+function placeCopy(uPos) {
+  if (!_copyState) return;
+  const src = _copyState.dev;
+  if (!canPlaceDevice(uPos, src.uSize)) return;
+
+  const dev = {
+    id: state.nextId++,
+    name: src.name,
+    uPos,
+    uSize: src.uSize,
+    color: src.color,
+  };
+  state.devices.push(dev);
+  state.devices.sort((a, b) => a.uPos - b.uPos);
+  renderRack();
+
+  const el = $rackBody.querySelector(`.device-block[data-id="${dev.id}"]`);
+  if (el) {
+    el.classList.add('just-copied');
+    setTimeout(() => el.classList.remove('just-copied'), 750);
+  }
+
+  // 保持复制模式，方便连续放置相同的设备
+  _copyCount += 1;
+  $copyHintCount.textContent = `已放置 ${_copyCount} 个`;
+  updateCopyPreview(_copyState.lastX, _copyState.lastY);
+}
+
 function clearAll() {
+  endCopyMode();
   if (state.devices.length === 0) return;
   if (!confirm(`确定要清空全部 ${state.devices.length} 个设备吗？`)) return;
   state.devices = [];
@@ -1341,6 +1735,7 @@ function openEditModal(id) {
   $modalTitle.textContent = `编辑设备 — ${dev.uSize}U`;
   $modalName.value = dev.name;
   $modalDelete.style.display = 'inline-block';
+  $modalCopy.style.display = 'inline-block';
 
   selectColorInModal(dev.color);
 
@@ -1396,10 +1791,13 @@ $modalOverlay.addEventListener('click', (e) => {
   if (e.target === $modalOverlay) closeModal();
 });
 
-// ESC 关闭
+// ESC 关闭弹窗 / 退出复制模式
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$modalOverlay.classList.contains('hidden')) {
+  if (e.key !== 'Escape') return;
+  if (!$modalOverlay.classList.contains('hidden')) {
     closeModal();
+  } else if (_copyState) {
+    endCopyMode();
   }
 });
 
@@ -1419,6 +1817,7 @@ function setupHeightButtons() {
       }
 
       state.rackHeight = newHeight;
+      endCopyMode();
       document.querySelectorAll('.height-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       recalcUHeight();
@@ -1441,6 +1840,9 @@ function renderDeviceList() {
         <div class="item-name">${escapeHTML(d.name)}</div>
         <div class="item-pos">U${d.uPos} · ${d.uSize}U</div>
       </div>
+      <button class="list-copy" title="复制此设备" onclick="event.stopPropagation(); copyDevice(${d.id})">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>
+      </button>
     </div>
   `).join('');
 }
