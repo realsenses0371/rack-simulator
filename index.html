@@ -37,7 +37,7 @@ body {
 
 .app {
   display: grid;
-  grid-template-columns: 240px 1fr 260px;
+  grid-template-columns: 236px 1fr 264px;
   height: 100vh;
   gap: 0;
 }
@@ -115,40 +115,225 @@ body {
 .rack-area {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 16px 0 16px 0;
+  padding: 10px 12px 12px 12px;
   overflow: hidden;
+  min-width: 0;
 }
 
 .rack-area-header {
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-dim);
-  margin-bottom: 12px;
+  min-height: 26px;
+}
+.rack-area-header .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rack-area-header .spacer { flex: 1; }
+
+.rack-count {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
+
+.btn-add-rack {
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.btn-add-rack:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn-add-rack:disabled { opacity: 0.45; cursor: default; }
 
 .rack-scroll {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 0 40px 20px 40px;
-  width: 100%;
+  overflow: auto;
+  padding: 2px 2px 6px 2px;
+  min-height: 0;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.rack-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.rack-scroll::-webkit-scrollbar-track { background: transparent; }
+.rack-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.rack-scroll::-webkit-scrollbar-thumb:hover { background: #45475a; }
+.rack-scroll.panning { cursor: grabbing; user-select: none; }
+
+/* 所有机柜单行平铺，超出就左右滑动 */
+.rack-grid {
   display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 14px;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+/* 缩放控件 */
+.zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.zoom-btn {
+  width: 22px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.12s, color 0.12s;
+}
+.zoom-btn:hover:not(:disabled) { background: var(--border); color: var(--text); }
+.zoom-btn:disabled { opacity: 0.3; cursor: default; }
+.zoom-label {
+  min-width: 40px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+}
+.zoom-label:hover { color: var(--accent); }
+
+/* ===== 单个机柜卡片 ===== */
+.rack-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 8px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: var(--rack-w, 340px);
+  min-width: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.rack-card.drop-target { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(137,180,250,0.35); }
+
+.rack-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.rack-name {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--text);
+  font: 600 13px/1.3 inherit;
+  padding: 2px 5px;
+}
+.rack-name:hover { border-color: var(--border); }
+.rack-name:focus { outline: none; border-color: var(--accent); background: var(--bg); }
+
+.rack-del {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.5;
+  transition: all 0.12s;
+  padding: 0;
+}
+.rack-del:hover { background: rgba(243,139,168,0.15); color: var(--danger); opacity: 1; }
+
+.rack-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.height-options { display: flex; gap: 4px; }
+.height-btn {
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  transition: all 0.12s;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.height-btn:hover { border-color: var(--text-dim); color: var(--text); }
+.height-btn.active {
+  border-color: var(--accent);
+  background: rgba(137,180,250,0.12);
+  color: var(--accent);
+}
+
+.rack-card-stat {
+  font-size: 10px;
+  color: var(--text-dim);
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rack-card-stat b { color: var(--text); font-weight: 600; }
+
+.rack-stand {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+}
+.rack-wrapper {
+  display: flex;
+  width: 100%;
   justify-content: center;
 }
 
-.rack-scroll::-webkit-scrollbar { width: 6px; }
-.rack-scroll::-webkit-scrollbar-track { background: transparent; }
-.rack-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
-.rack-wrapper {
-  display: flex;
-  flex-shrink: 0;
-}
-
 .rack-rail {
-  width: 36px;
+  width: 22px;
   background: var(--rail-bg);
   border: 1px solid var(--border);
   display: flex;
@@ -159,7 +344,7 @@ body {
 .rack-rail.right {
   border-radius: 0 4px 4px 0;
   border-left: none;
-  width: 50px; /* 加宽以显示毫米刻度 */
+  width: 32px;
 }
 
 .rail-hole {
@@ -168,37 +353,38 @@ body {
   justify-content: center;
   border-bottom: 1px solid rgba(255,255,255,0.05);
   position: relative;
+  flex-shrink: 0;
 }
 /* 每 U 3 个安装孔（EIA-310 标准） */
 .hole-dot {
   position: absolute;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   background: #444;
   border-radius: 50%;
   border: 1px solid #555;
   z-index: 1;
 }
 .rail-hole .hole-number {
-  font-size: 9px;
+  font-size: 8px;
   color: #666;
   position: absolute;
-  left: 4px;
+  left: 2px;
   z-index: 2;
 }
 /* 右轨毫米刻度 */
-.rack-rail.right .rail-hole { justify-content: flex-end; padding-right: 6px; }
-.rack-rail.right .hole-dot { left: 6px; width: 4px; height: 4px; }
+.rack-rail.right .rail-hole { justify-content: flex-end; padding-right: 3px; }
+.rack-rail.right .hole-dot { left: 5px; width: 3px; height: 3px; }
 .rail-hole .hole-mm {
   left: auto;
   right: auto;
   position: relative;
   color: #8a8a9a;
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 600;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
   z-index: 2;
 }
 
@@ -207,8 +393,22 @@ body {
   background: var(--rack-bg);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  width: 320px;
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 空机柜提示 */
+.rack-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #55556d;
+  font-size: 11px;
+  letter-spacing: 1px;
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* U 槽位 */
@@ -255,6 +455,11 @@ body {
   text-align: center;
   line-height: 1.3;
   pointer-events: none;
+  max-width: 100%;
+  padding: 0 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .device-block .dev-size-label {
   font-size: 10px;
@@ -263,15 +468,10 @@ body {
 }
 .device-block .dev-delete {
   position: absolute;
-  top: 4px;
-  right: 6px;
-  width: 18px;
-  height: 18px;
   border-radius: 50%;
   border: none;
   background: rgba(0,0,0,0.4);
   color: #fff;
-  font-size: 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -279,6 +479,7 @@ body {
   opacity: 0;
   transition: opacity 0.15s;
   line-height: 1;
+  padding: 0;
 }
 .device-block:hover .dev-delete { opacity: 1; }
 .device-block .dev-delete:hover { background: var(--danger); }
@@ -339,6 +540,11 @@ body {
 }
 .device-block:hover .dev-move.disabled { opacity: 0.18; }
 
+/* 太矮的设备块放不下按钮，只保留颜色和名称 */
+.device-block.compact .dev-copy,
+.device-block.compact .dev-delete,
+.device-block.compact .dev-move { display: none; }
+
 /* ===== 复制设备：放置预览 + 提示条 ===== */
 .rack-body.copy-mode { cursor: copy; user-select: none; }
 .rack-body.copy-mode .device-block { cursor: copy; }
@@ -390,10 +596,9 @@ body {
   line-height: 1.4;
   box-shadow: 0 8px 28px rgba(0,0,0,0.5);
   z-index: 300;
+  pointer-events: none;
 }
 .copy-hint.hidden { display: none; }
-/* 提示条本身不挡鼠标，只有按钮可点，避免机柜底部被遮住 */
-.copy-hint { pointer-events: none; }
 .copy-hint .copy-cancel { pointer-events: auto; }
 .copy-hint b { color: var(--accent); font-weight: 600; }
 .copy-hint .copy-hint-key { font-size: 11px; color: var(--text-dim); }
@@ -413,7 +618,7 @@ body {
 
 /* ===== 右侧 - 设置面板 ===== */
 .setting-group {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 .setting-label {
   font-size: 12px;
@@ -422,30 +627,6 @@ body {
   margin-bottom: 8px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-}
-
-.height-options {
-  display: flex;
-  gap: 8px;
-}
-.height-btn {
-  flex: 1;
-  padding: 10px 8px;
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  transition: all 0.15s;
-  text-align: center;
-}
-.height-btn:hover { border-color: var(--text-dim); }
-.height-btn.active {
-  border-color: var(--accent);
-  background: rgba(137,180,250,0.1);
-  color: var(--accent);
 }
 
 .btn {
@@ -482,19 +663,19 @@ body {
 .stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 8px;
 }
 .stat-card {
   background: var(--bg);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 10px 6px;
   text-align: center;
 }
 .stat-value {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 .stat-label {
   font-size: 11px;
@@ -502,12 +683,26 @@ body {
   margin-top: 2px;
 }
 
-.device-list { margin-top: 8px; }
+.device-list { margin-top: 4px; }
+.list-rack { margin-bottom: 10px; }
+.list-rack-head {
+  font-size: 10px;
+  color: var(--text-dim);
+  padding: 3px 6px;
+  background: var(--bg);
+  border-radius: 4px;
+  margin-bottom: 3px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.list-rack-head b { color: var(--text); font-weight: 600; }
 .device-list-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 5px 6px;
   border-radius: 4px;
   font-size: 12px;
   cursor: pointer;
@@ -521,7 +716,12 @@ body {
   flex-shrink: 0;
 }
 .device-list-item .item-info { flex: 1; min-width: 0; }
-.device-list-item .item-name { font-weight: 500; }
+.device-list-item .item-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .device-list-item .item-pos { color: var(--text-dim); font-size: 10px; }
 .device-list-item .list-copy {
   flex-shrink: 0;
@@ -635,14 +835,14 @@ body {
   text-align: center;
   color: var(--text-dim);
   font-size: 13px;
-  padding: 32px 0;
+  padding: 24px 0;
 }
 
 /* ===== 手机端适配 ===== */
 @media (max-width: 768px) {
   .app {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
   .panel {
@@ -685,23 +885,21 @@ body {
   }
 
   /* 机柜区 */
-  .rack-area { padding: 8px 0 0 0; }
-  .rack-area-header { font-size: 12px; margin-bottom: 4px; }
-  .rack-scroll { padding: 0 0 6px 0; }
-  .rack-body { width: 240px; }
-  .rack-rail { width: 24px; }
-  .rack-rail.right { width: 38px; }
-  .rack-rail.left { border-radius: 3px 0 0 3px; }
-  .rack-rail.right { border-radius: 0 3px 3px 0; }
-  .rail-hole .hole-number { font-size: 7px; left: 2px; }
-  .rack-rail.right .rail-hole .hole-mm { font-size: 8px; }
+  .rack-area { padding: 8px 6px 6px 6px; }
+  .rack-area-header { font-size: 12px; margin-bottom: 6px; gap: 6px; }
+  .rack-card { padding: 6px 6px 8px 6px; }
+  .rack-name { font-size: 12px; padding: 2px 3px; }
+  .rack-rail { width: 16px; }
+  .rack-rail.right { width: 24px; }
+  .rail-hole .hole-number { font-size: 7px; left: 1px; }
+  .rack-rail.right .hole-mm { font-size: 7px; }
   .hole-dot { width: 3px; height: 3px; }
 
   /* 设置面板 — 可折叠 */
   .panel.right .panel-header {
     cursor: pointer;
     user-select: none;
-    padding: 14px 16px;
+    padding: 12px 16px;
     font-size: 14px;
     position: relative;
   }
@@ -721,12 +919,9 @@ body {
   .panel.right.collapsed .panel-body { display: none; }
   .setting-group { margin-bottom: 10px; }
   .setting-label { font-size: 10px; margin-bottom: 4px; }
-  .height-btn { padding: 6px 4px; font-size: 12px; }
-  .stats { gap: 6px; }
-  .stat-card { padding: 8px; }
-  .stat-value { font-size: 18px; }
+  .stat-value { font-size: 16px; }
   .stat-label { font-size: 10px; }
-  .device-list { max-height: 120px; overflow-y: auto; }
+  .device-list { max-height: 140px; overflow-y: auto; }
   .device-list-item { font-size: 11px; padding: 4px 6px; }
   .btn { padding: 8px 12px; font-size: 12px; margin-bottom: 6px; }
 
@@ -796,13 +991,19 @@ body {
 
   <!-- ===== 中间：机柜模拟区 ===== -->
   <div class="rack-area" id="rackArea">
-    <div class="rack-area-header" id="rackAreaHeader">📐 机柜模拟区 — 拖拽设备到机柜上（42U / 2055mm）</div>
-    <div class="rack-scroll" id="rackScroll">
-      <div class="rack-wrapper" id="rackWrapper">
-        <div class="rack-rail left" id="leftRail"></div>
-        <div class="rack-body" id="rackBody"></div>
-        <div class="rack-rail right" id="rightRail"></div>
+    <div class="rack-area-header">
+      <span class="title">📐 机柜模拟区</span>
+      <span class="rack-count" id="rackCount">1 / 6</span>
+      <span class="spacer"></span>
+      <div class="zoom-group" title="整体缩放（Ctrl + 滚轮也可以，双击百分比复位）">
+        <button class="zoom-btn" id="zoomOut" type="button" title="缩小">−</button>
+        <span class="zoom-label" id="zoomLabel">100%</span>
+        <button class="zoom-btn" id="zoomIn" type="button" title="放大">＋</button>
       </div>
+      <button class="btn-add-rack" id="addRackBtn" type="button">＋ 添加机柜</button>
+    </div>
+    <div class="rack-scroll" id="rackScroll">
+      <div class="rack-grid" id="rackGrid"></div>
     </div>
   </div>
 
@@ -813,29 +1014,26 @@ body {
     </div>
     <div class="panel-body">
       <div class="setting-group">
-        <div class="setting-label">机柜高度</div>
-        <div class="height-options">
-          <button class="height-btn" data-height="24">24U</button>
-          <button class="height-btn" data-height="32">32U</button>
-          <button class="height-btn active" data-height="42">42U</button>
-        </div>
-      </div>
-
-      <div class="setting-group">
-        <div class="setting-label">统计</div>
+        <div class="setting-label">总览</div>
         <div class="stats">
           <div class="stat-card">
-            <div class="stat-value" id="statUsed">0</div>
+            <div class="stat-value" id="sumRacks">1</div>
+            <div class="stat-label">机柜数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="sumDevices">0</div>
+            <div class="stat-label">设备数</div>
+          </div>
+        </div>
+        <div class="stats" style="margin-top:8px;">
+          <div class="stat-card">
+            <div class="stat-value" id="sumUsed">0</div>
             <div class="stat-label">已用 U 数</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value" id="statFree">42</div>
-            <div class="stat-label">剩余 U 数</div>
+            <div class="stat-value" id="sumTotal">42</div>
+            <div class="stat-label">总 U 数</div>
           </div>
-        </div>
-        <div class="stat-card" style="width:100%;margin-top:6px;">
-          <div class="stat-value" id="statTotalMm" style="font-size:16px;">2055mm</div>
-          <div class="stat-label">机柜总高</div>
         </div>
       </div>
 
@@ -880,13 +1078,13 @@ body {
 <!-- ===== 复制设备提示条 ===== -->
 <div class="copy-hint hidden" id="copyHint">
   <span>📋 复制「<b id="copyHintName"></b>」</span>
-  <span class="copy-hint-key">拖动或点击机柜中的位置放置 · 可连续放置 · Esc 退出</span>
+  <span class="copy-hint-key">拖到任意机柜的位置放置 · 可连续放置 · Esc 退出</span>
   <span class="copy-hint-count" id="copyHintCount"></span>
   <button class="copy-cancel" type="button" onclick="endCopyMode()">取消</button>
 </div>
 
 <script>
-// ==================== 应用状态 ====================
+// ==================== 常量 ====================
 const PRESET_COLORS = [
   '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444',
   '#06B6D4', '#EC4899', '#6366F1', '#14B8A6', '#F97316',
@@ -905,21 +1103,27 @@ const PRESET_TYPES = [
   { name: '空白面板', color: '#6B7280' },
 ];
 
-const state = {
-  rackHeight: 42,
-  uHeight: 20, // 每U像素高度，init 时动态计算
-  devices: [],
-  nextId: 1,
-  editingId: null,
-  modalColor: '#3B82F6',
-};
-
 // 机柜真实尺寸（总高度包含底座/顶框，1U=44.45mm）
-const RACK_SPECS = {
-  24: 1255,
-  32: 1610,
-  42: 2055,
+const RACK_SPECS = { 24: 1255, 32: 1610, 42: 2055 };
+const MAX_RACKS = 6;
+const BASE_RACK_W = 340;   // 100% 缩放时的机柜卡片宽度
+const ZOOM_MIN = 0.4;
+const ZOOM_MAX = 1.6;
+const ZOOM_STEP = 0.1;
+
+// ==================== 应用状态 ====================
+const state = {
+  racks: [],        // [{ id, name, height, devices: [{ id, name, uPos, uSize, color }] }]
+  nextRackId: 1,
+  nextDeviceId: 1,
+  uHeight: 14,      // 每 U 像素高度，随窗口尺寸与缩放动态计算
+  rackW: BASE_RACK_W, // 机柜卡片宽度（随缩放变化）
+  zoom: 1,          // 整体缩放比例 0.4 ~ 1.6
+  editing: null,    // { rackId, devId }
+  modalColor: '#3B82F6',
+  hover: { rackId: null, u: null, size: null }, // 拖放时的槽位高亮
 };
+let _cardOverhead = 104; // 卡片除机柜本体外的高度（标题/按钮/底托/内边距），首次渲染后实测
 
 function getRackTotalMm(rackHeight) {
   return RACK_SPECS[rackHeight] || Math.round(rackHeight * 44.45 + 188);
@@ -934,9 +1138,13 @@ function getMmFromFloor(uPos, rackHeight) {
 }
 
 // ==================== DOM 引用 ====================
-const $rackBody = document.getElementById('rackBody');
-const $leftRail = document.getElementById('leftRail');
-const $rightRail = document.getElementById('rightRail');
+const $rackGrid = document.getElementById('rackGrid');
+const $rackScroll = document.getElementById('rackScroll');
+const $rackCount = document.getElementById('rackCount');
+const $addRackBtn = document.getElementById('addRackBtn');
+const $zoomOut = document.getElementById('zoomOut');
+const $zoomIn = document.getElementById('zoomIn');
+const $zoomLabel = document.getElementById('zoomLabel');
 const $deviceList = document.getElementById('deviceList');
 const $modalOverlay = document.getElementById('modalOverlay');
 const $modalName = document.getElementById('modalName');
@@ -945,122 +1153,274 @@ const $modalDelete = document.getElementById('modalDelete');
 const $modalCopy = document.getElementById('modalCopy');
 const $colorRow = document.getElementById('colorRow');
 const $presetRow = document.getElementById('presetRow');
-const $statUsed = document.getElementById('statUsed');
-const $statFree = document.getElementById('statFree');
+const $sumRacks = document.getElementById('sumRacks');
+const $sumDevices = document.getElementById('sumDevices');
+const $sumUsed = document.getElementById('sumUsed');
+const $sumTotal = document.getElementById('sumTotal');
 const $copyHint = document.getElementById('copyHint');
 const $copyHintName = document.getElementById('copyHintName');
 const $copyHintCount = document.getElementById('copyHintCount');
 
-// 设备拖拽移动
-let _dragState = null; // { dev, startY, offsetY, clone, isDragging, block }
+// 拖拽移动设备
+let _dragState = null; // { rack, dev, block, body, startY, offsetY, isDragging, clone, targetRack }
 
-// 复制设备状态：{ dev, ghost, target, lastX, lastY, downX, downY, downInRack, moved, gestureType, downOnCopy }
+// 复制设备状态：{ rackId, dev, ghost, targetRackId, target, lastX, lastY, downX, downY, downInRack, moved, gestureType, downOnCopy }
 let _copyState = null;
 let _copyCount = 0; // 本轮复制模式已放置的副本数
 
+// 左侧面板拖拽 / 手机端点选
+let _paletteSize = 1;
+let _paletteDragging = false;
+let _selectedSize = null;
+
+// ==================== 数据查询 ====================
+function getRack(rackId) {
+  return state.racks.find(r => r.id === rackId) || null;
+}
+
+function locateDevice(devId) {
+  for (const rack of state.racks) {
+    const dev = rack.devices.find(d => d.id === devId);
+    if (dev) return { rack, dev };
+  }
+  return null;
+}
+
+function findDevice(devId) {
+  const loc = locateDevice(devId);
+  return loc ? loc.dev : null;
+}
+
+function totalDevices() {
+  return state.racks.reduce((n, r) => n + r.devices.length, 0);
+}
+
 // ==================== 初始化 ====================
 function init() {
-  setupDragFromPalette();
-  setupDropOnRack();
-  setupDeviceDrag();
+  addRack(42, '机柜 1', false);
+  setupPalette();
+  setupGridEvents();
   setupCopyMode();
-  setupHeightButtons();
+  setupToolbar();
   setupColorRow();
   setupPresetRow();
-  recalcUHeight();
-  renderRack();
-  updateStats();
+
+  measureAndRender();
+
   // 设置面板折叠
   const $settingsPanel = document.querySelector('.panel.right');
   $settingsPanel.querySelector('.panel-header').addEventListener('click', () => {
     $settingsPanel.classList.toggle('collapsed');
   });
-  // 手机端默认折叠
   if (window.innerWidth <= 768) {
     $settingsPanel.classList.add('collapsed');
   }
 
   window.addEventListener('resize', () => {
-    recalcUHeight();
-    renderRack();
+    measureAndRender();
+    if (_copyState) updateCopyPreview();
   });
 }
 
-// 动态计算每U高度，确保整个机柜在视口内可见
-function recalcUHeight() {
-  const scrollEl = document.getElementById('rackScroll');
-  // rackScroll 内 padding-bottom 20px，机柜顶部留一点呼吸空间
-  const available = scrollEl.clientHeight - 24;
-  const minHeight = 16; // 最小每U像素，保证可读性
-  const ideal = Math.floor(available / state.rackHeight);
-  state.uHeight = Math.max(minHeight, ideal);
+// 所有机柜单行平铺：100% 时让最高的机柜正好占满可视高度，缩放整体改变 U 高度与卡片宽度
+function measureLayout() {
+  const maxU = state.racks.reduce((m, r) => Math.max(m, r.height), 24);
+  const availH = Math.max(180, $rackScroll.clientHeight - _cardOverhead - 10);
+  const uh = (availH * state.zoom) / maxU;
+  state.uHeight = Math.max(5, Math.min(30, Math.round(uh)));
+  state.rackW = Math.max(150, Math.min(560, Math.round(BASE_RACK_W * state.zoom)));
+}
+
+// 卡片除机柜本体外的高度随内容变化，渲染后实测一次，用于下一次计算
+function measureCardOverhead() {
+  const card = $rackGrid.querySelector('.rack-card');
+  const body = card && card.querySelector('.rack-body');
+  if (!card || !body) return;
+  const h = card.getBoundingClientRect().height - body.getBoundingClientRect().height;
+  if (h > 20 && h < 400) _cardOverhead = h;
+}
+
+function measureAndRender() {
+  measureLayout();
+  renderAll();
+  const before = _cardOverhead;
+  measureCardOverhead();
+  // 卡片抬头高度随内容变化，首次渲染后若偏差较大再校正一次，保证 100% 恰好占满高度
+  if (Math.abs(_cardOverhead - before) > 2) {
+    measureLayout();
+    renderAll();
+    measureCardOverhead();
+  }
+}
+
+function renderAll() {
+  $rackGrid.style.setProperty('--rack-w', state.rackW + 'px');
+  $rackGrid.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  state.racks.forEach(rack => frag.appendChild(buildRackCard(rack)));
+  $rackGrid.appendChild(frag);
+
+  $rackCount.textContent = `${state.racks.length} / ${MAX_RACKS}`;
+  $addRackBtn.disabled = state.racks.length >= MAX_RACKS;
+  $addRackBtn.textContent = state.racks.length >= MAX_RACKS ? '已达上限' : '＋ 添加机柜';
+
+  updateSummary();
+  renderDeviceList();
+
+  // 复制模式：重新渲染会清空机柜，把预览块重新挂回去
+  if (_copyState) {
+    const body = rackBodyOf(_copyState.targetRackId);
+    if (body && _copyState.ghost.parentNode !== body) body.appendChild(_copyState.ghost);
+    const srcEl = _copyState.dev ? document.querySelector(`.device-block[data-id="${_copyState.dev.id}"]`) : null;
+    if (srcEl) srcEl.classList.add('copy-source');
+    body && body.classList.add('copy-mode');
+    updateCopyPreview();
+  }
+  updateSlotHighlights();
 }
 
 // ==================== 渲染机柜 ====================
-function renderRack() {
+function buildRackCard(rack) {
   const uh = state.uHeight;
-  const totalH = state.rackHeight * uh;
+  const totalH = rack.height * uh;
 
-  $rackBody.style.height = totalH + 'px';
-  $leftRail.style.height = totalH + 'px';
-  $rightRail.style.height = totalH + 'px';
+  const card = document.createElement('section');
+  card.className = 'rack-card';
+  card.dataset.rackId = rack.id;
+  if (uh < 11) card.classList.add('uh-tiny');
 
-  // 渲染滑轨孔位：左轨 U 号 + 3孔，右轨 mm + 3孔
-  // 标准 EIA-310：每 U 3 孔，位置 14.3% / 50% / 85.7%
-  let leftHTML = '', rightHTML = '';
-  for (let u = 1; u <= state.rackHeight; u++) {
-    const mm = getMmFromFloor(u, state.rackHeight);
-    const holes = '<span class="hole-dot" style="top:14.3%"></span>'
-                + '<span class="hole-dot" style="top:50%"></span>'
-                + '<span class="hole-dot" style="top:85.7%"></span>';
-    leftHTML += `<div class="rail-hole" style="height:${uh}px">${holes}<span class="hole-number">${u}</span></div>`;
-    rightHTML += `<div class="rail-hole" style="height:${uh}px">${holes}<span class="hole-number hole-mm">${mm}</span></div>`;
+  // 标题行：名称 + 移除
+  const head = document.createElement('div');
+  head.className = 'rack-card-head';
+
+  const nameInput = document.createElement('input');
+  nameInput.className = 'rack-name';
+  nameInput.value = rack.name;
+  nameInput.maxLength = 12;
+  nameInput.setAttribute('aria-label', '机柜名称');
+  nameInput.addEventListener('input', () => {
+    rack.name = nameInput.value;
+  });
+  nameInput.addEventListener('change', () => {
+    rack.name = nameInput.value.trim() || `机柜 ${rack.id}`;
+    nameInput.value = rack.name;
+    renderDeviceList();
+  });
+  head.appendChild(nameInput);
+
+  if (state.racks.length > 1) {
+    const del = document.createElement('button');
+    del.className = 'rack-del';
+    del.type = 'button';
+    del.title = '移除该机柜';
+    del.textContent = '×';
+    del.addEventListener('click', () => removeRack(rack.id));
+    head.appendChild(del);
   }
-  $leftRail.innerHTML = leftHTML;
-  $rightRail.innerHTML = rightHTML;
 
-  // 渲染U槽位（drop targets）
+  // 高度切换 + 统计
+  const meta = document.createElement('div');
+  meta.className = 'rack-card-meta';
+
+  const seg = document.createElement('div');
+  seg.className = 'height-options';
+  [24, 32, 42].forEach(h => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'height-btn' + (rack.height === h ? ' active' : '');
+    btn.dataset.height = h;
+    btn.textContent = h + 'U';
+    btn.addEventListener('click', () => setRackHeight(rack.id, h));
+    seg.appendChild(btn);
+  });
+
+  const used = rack.devices.reduce((sum, d) => sum + d.uSize, 0);
+  const stat = document.createElement('div');
+  stat.className = 'rack-card-stat';
+  stat.innerHTML = `<span>已用 <b>${used}U</b> / ${rack.height}U</span>`
+                 + `<span>${getRackTotalMm(rack.height)}mm</span>`;
+
+  meta.appendChild(seg);
+  meta.appendChild(stat);
+
+  // 机柜本体
+  const stand = document.createElement('div');
+  stand.className = 'rack-stand';
+  const wrap = document.createElement('div');
+  wrap.className = 'rack-wrapper';
+
+  const leftRail = document.createElement('div');
+  leftRail.className = 'rack-rail left';
+  leftRail.style.height = totalH + 'px';
+  leftRail.innerHTML = railsHTML(rack, 'left');
+
+  const body = document.createElement('div');
+  body.className = 'rack-body';
+  body.dataset.rackId = rack.id;
+  body.style.height = totalH + 'px';
+
+  const rightRail = document.createElement('div');
+  rightRail.className = 'rack-rail right';
+  rightRail.style.height = totalH + 'px';
+  rightRail.innerHTML = railsHTML(rack, 'right');
+
   let slotsHTML = '';
-  for (let u = 1; u <= state.rackHeight; u++) {
+  for (let u = 1; u <= rack.height; u++) {
     const top = (u - 1) * uh;
-    slotsHTML += `<div class="u-slot" data-u="${u}" style="top:${top}px; height:${uh}px"></div>`;
+    slotsHTML += `<div class="u-slot" data-u="${u}" style="top:${top}px;height:${uh}px"></div>`;
   }
-  $rackBody.innerHTML = slotsHTML;
+  body.innerHTML = slotsHTML;
 
-  // 渲染设备块（在 slots 之后，确保 z-index 覆盖在上面）
-  state.devices.forEach(dev => renderDeviceBlock(dev));
-
-  // 更新机柜区标题
-  const headerEl = document.getElementById('rackAreaHeader');
-  if (headerEl) {
-    headerEl.textContent = `📐 ${state.rackHeight}U 机柜 / ${getRackTotalMm(state.rackHeight)}mm — 拖拽设备到机柜上`;
+  if (rack.devices.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'rack-empty';
+    empty.textContent = '拖入设备';
+    body.appendChild(empty);
   }
 
-  renderDeviceList();
-  updateStats();
+  rack.devices.forEach(dev => body.appendChild(buildDeviceBlock(rack, dev)));
+
+  wrap.appendChild(leftRail);
+  wrap.appendChild(body);
+  wrap.appendChild(rightRail);
+  stand.appendChild(wrap);
+  card.appendChild(head);
+  card.appendChild(meta);
+  card.appendChild(stand);
+  return card;
 }
 
-function renderDeviceBlock(dev) {
+function railsHTML(rack, side) {
+  const uh = state.uHeight;
+  const dots = '<span class="hole-dot" style="top:14.3%"></span>'
+             + '<span class="hole-dot" style="top:50%"></span>'
+             + '<span class="hole-dot" style="top:85.7%"></span>';
+  // 缩得很小时数字会挤在一起，改为隔几个 U 标一次
+  const labelStep = uh >= 13 ? 1 : uh >= 10 ? 2 : uh >= 8 ? 3 : 4;
+  const showText = uh >= 6;
+  let html = '';
+  for (let u = 1; u <= rack.height; u++) {
+    const hasLabel = showText && (u === 1 || u === rack.height || u % labelStep === 0);
+    const label = side === 'left' ? u : getMmFromFloor(u, rack.height);
+    const cls = side === 'left' ? 'hole-number' : 'hole-number hole-mm';
+    const text = hasLabel ? `<span class="${cls}">${label}</span>` : '';
+    html += `<div class="rail-hole" style="height:${uh}px">${dots}${text}</div>`;
+  }
+  return html;
+}
+
+function buildDeviceBlock(rack, dev) {
   const uh = state.uHeight;
   const top = (dev.uPos - 1) * uh;
   const height = dev.uSize * uh;
 
-  // 根据实际像素高度动态调整字号
+  // 根据实际像素高度动态调整字号与按钮尺寸
   const nameSize = Math.round(Math.max(8, Math.min(13, height * 0.38)));
-  const showSizeLabel = dev.uSize > 1 && height >= 36;
+  const showSizeLabel = dev.uSize > 1 && height >= 40;
   const gap = height < 30 ? 1 : 2;
-  const btnSize = height < 30 ? 14 : 18;
-  const btnTop = height < 30 ? 2 : 4;
-  const btnRight = height < 30 ? 3 : 6;
-
-  // 箭头按钮（上下移动）
-  const arrSize = Math.max(10, Math.min(btnSize, Math.floor(height / 2) - 2));
-  const arrFont = arrSize - 4;
-  const canUp = canMoveUp(dev.id);
-  const canDown = canMoveDown(dev.id);
-  const arrLeft = 2;
-  // 1U 设备箭头水平排列，多U设备垂直排列
-  const arrVertical = height >= 30;
+  const btnSize = Math.round(Math.max(10, Math.min(height < 30 ? 14 : 18, height * 0.66)));
+  const btnTop = height < 26 ? 1 : 4;
+  const btnRight = height < 26 ? 2 : 6;
 
   const block = document.createElement('div');
   block.className = 'device-block';
@@ -1069,230 +1429,91 @@ function renderDeviceBlock(dev) {
   block.style.backgroundColor = dev.color;
   block.style.gap = gap + 'px';
   block.dataset.id = dev.id;
-  if (_copyState && _copyState.dev.id === dev.id) block.classList.add('copy-source');
+  block.dataset.rackId = rack.id;
+  if (height < 14) block.classList.add('compact');
+  if (_copyState && _copyState.dev && _copyState.dev.id === dev.id) block.classList.add('copy-source');
 
-  const arrowsHTML = arrVertical ? `
-    <div class="dev-arrows" style="position:absolute;left:${arrLeft}px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:1px;">
-      <button class="dev-move dev-move-up${canUp?'':' disabled'}" data-id="${dev.id}" data-dir="up"
-        style="width:${arrSize}px;height:${arrSize}px;font-size:${arrFont}px">▲</button>
-      <button class="dev-move dev-move-down${canDown?'':' disabled'}" data-id="${dev.id}" data-dir="down"
-        style="width:${arrSize}px;height:${arrSize}px;font-size:${arrFont}px">▼</button>
-    </div>
-  ` : `
-    <div class="dev-arrows" style="position:absolute;left:${arrLeft}px;top:50%;transform:translateY(-50%);display:flex;gap:1px;">
-      <button class="dev-move dev-move-up${canUp?'':' disabled'}" data-id="${dev.id}" data-dir="up"
-        style="width:${arrSize}px;height:${arrSize}px;font-size:${arrFont}px">▲</button>
-      <button class="dev-move dev-move-down${canDown?'':' disabled'}" data-id="${dev.id}" data-dir="down"
-        style="width:${arrSize}px;height:${arrSize}px;font-size:${arrFont}px">▼</button>
-    </div>
-  `;
+  // 箭头按钮（上下移动）：太矮时放不下就不显示
+  let arrowsHTML = '';
+  if (height >= 20) {
+    const arrSize = Math.max(10, Math.min(btnSize, Math.floor(height / 2) - 2));
+    const arrFont = Math.max(7, arrSize - 4);
+    const canUp = canMoveUp(rack, dev);
+    const canDown = canMoveDown(rack, dev);
+    const vertical = height >= 30;
+    arrowsHTML = `
+      <div class="dev-arrows" style="position:absolute;left:2px;top:50%;transform:translateY(-50%);display:flex;gap:1px;${vertical ? 'flex-direction:column;' : ''}">
+        <button class="dev-move dev-move-up${canUp ? '' : ' disabled'}" data-dir="up"
+          style="width:${arrSize}px;height:${arrSize}px;font-size:${arrFont}px">▲</button>
+        <button class="dev-move dev-move-down${canDown ? '' : ' disabled'}" data-dir="down"
+          style="width:${arrSize}px;height:${arrSize}px;font-size:${arrFont}px">▼</button>
+      </div>`;
+  }
 
   const copyRight = btnRight + btnSize + 3;
-  const copyIcon = `<svg viewBox="0 0 16 16" width="${btnSize - 5}" height="${btnSize - 5}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>`;
+  const iconSize = Math.max(7, btnSize - 5);
+  const copyIcon = `<svg viewBox="0 0 16 16" width="${iconSize}" height="${iconSize}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>`;
 
   block.innerHTML = arrowsHTML + `
     <span class="dev-name" style="font-size:${nameSize}px">${escapeHTML(dev.name)}</span>
-    ${showSizeLabel ? `<span class="dev-size-label" style="font-size:${Math.max(7, nameSize-2)}px">${dev.uSize}U</span>` : ''}
-    <button class="dev-copy" data-id="${dev.id}" title="复制此设备：按住拖到目标位置，或点一下再到机柜里点目标位置"
+    ${showSizeLabel ? `<span class="dev-size-label" style="font-size:${Math.max(7, nameSize - 2)}px">${dev.uSize}U</span>` : ''}
+    <button class="dev-copy" title="复制此设备：按住拖到目标位置，或点一下再到机柜里点目标位置"
       style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${copyRight}px;">${copyIcon}</button>
-    <button class="dev-delete" data-id="${dev.id}" style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${btnRight}px;font-size:${btnSize-6}px">×</button>
+    <button class="dev-delete" title="删除该设备"
+      style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${btnRight}px;font-size:${btnSize - 6}px">×</button>
   `;
 
-  block.addEventListener('click', (e) => {
-    if (e.target.classList.contains('dev-delete')) {
-      e.stopPropagation();
-      removeDevice(dev.id);
-      return;
-    }
-    if (e.target.classList.contains('dev-move')) {
-      e.stopPropagation();
-      const dir = e.target.dataset.dir;
-      if (dir === 'up') moveDeviceUp(dev.id);
-      else moveDeviceDown(dev.id);
-      return;
-    }
-  });
-
-  block.addEventListener('dblclick', (e) => {
-    if (_copyState) return; // 复制模式下双击用于连续放置，不打开编辑
-    openEditModal(dev.id);
-  });
-
-  $rackBody.appendChild(block);
+  return block;
 }
 
-function redrawAllDeviceBlocks() {
-  // 移除旧设备块
-  $rackBody.querySelectorAll('.device-block').forEach(b => b.remove());
-  // 重新渲染
-  state.devices.forEach(dev => renderDeviceBlock(dev));
-  // 更新槽位高亮
+function rackBodyOf(rackId) {
+  return $rackGrid.querySelector(`.rack-body[data-rack-id="${rackId}"]`);
+}
+
+function redrawRackBodies() {
+  // 只重绘设备块与槽位，不重建卡片（保留输入焦点）
+  state.racks.forEach(rack => {
+    const body = rackBodyOf(rack.id);
+    if (!body) return;
+    body.querySelectorAll('.device-block, .rack-empty').forEach(el => el.remove());
+    rack.devices.forEach(dev => body.appendChild(buildDeviceBlock(rack, dev)));
+    if (rack.devices.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'rack-empty';
+      empty.textContent = '拖入设备';
+      body.appendChild(empty);
+    }
+  });
+}
+
+// ==================== 槽位高亮 ====================
+function setHover(rackId, u, size) {
+  state.hover = { rackId, u, size };
   updateSlotHighlights();
 }
 
 function updateSlotHighlights() {
-  const slots = $rackBody.querySelectorAll('.u-slot');
-  slots.forEach(s => {
-    s.classList.remove('drop-hover', 'drop-invalid');
-    if (state._hoverU && state._hoverSize) {
-      const u = parseInt(s.dataset.u);
-      if (u >= state._hoverU && u < state._hoverU + state._hoverSize) {
-        const canFit = canPlaceDevice(state._hoverU, state._hoverSize);
-        s.classList.add(canFit ? 'drop-hover' : 'drop-invalid');
-      }
-    }
-  });
-}
-
-// ==================== 拖拽逻辑 ====================
-let _dragSize = 1;       // Firefox 兼容：dragover 中 getData 可能为空
-let _dragStarted = false; // 区分拖拽和点击
-let _selectedSize = null; // 手机端：点击选中的设备 U 数
-
-function clearSelection() {
-  _selectedSize = null;
-  document.querySelectorAll('#devicePalette .device-card').forEach(c => c.classList.remove('selected'));
-  // 清除机柜上可能残留的占位高亮
-  state._hoverU = null;
-  state._hoverSize = null;
-  updateSlotHighlights();
-}
-
-function setupDragFromPalette() {
-  const cards = document.querySelectorAll('#devicePalette .device-card');
-  cards.forEach(card => {
-    // 桌面拖拽
-    card.addEventListener('dragstart', (e) => {
-      _dragStarted = true;
-      endCopyMode();
-      const size = parseInt(card.dataset.size);
-      _dragSize = size;
-      e.dataTransfer.setData('application/json', JSON.stringify({ uSize: size }));
-      e.dataTransfer.effectAllowed = 'copy';
-      card.classList.add('dragging');
-      clearSelection();
-    });
-    card.addEventListener('dragend', (e) => {
-      card.classList.remove('dragging');
-      _dragSize = 1;
-      state._hoverU = null;
-      state._hoverSize = null;
-      updateSlotHighlights();
-      setTimeout(() => { _dragStarted = false; }, 50);
-    });
-
-    // 手机端：点击选中
-    card.addEventListener('click', (e) => {
-      if (_dragStarted) return; // 刚拖拽过，忽略
-      const size = parseInt(card.dataset.size);
-      if (_selectedSize === size) {
-        clearSelection(); // 再次点击取消选中
-      } else {
-        clearSelection();
-        endCopyMode();
-        _selectedSize = size;
-        card.classList.add('selected');
+  const { rackId, u, size } = state.hover;
+  document.querySelectorAll('.rack-body').forEach(body => {
+    const id = parseInt(body.dataset.rackId);
+    const active = rackId === id && u && size;
+    body.querySelectorAll('.u-slot').forEach(slot => {
+      slot.classList.remove('drop-hover', 'drop-invalid');
+      if (!active) return;
+      const su = parseInt(slot.dataset.u);
+      if (su >= u && su < u + size) {
+        const rack = getRack(id);
+        slot.classList.add(canPlace(rack, u, size) ? 'drop-hover' : 'drop-invalid');
       }
     });
   });
 }
 
-function setupDropOnRack() {
-  // 全局阻止默认行为以允许drop
-  document.addEventListener('dragover', (e) => e.preventDefault());
-  document.addEventListener('drop', (e) => e.preventDefault());
-
-  // 在 rack body 上统一处理拖放（鼠标坐标计算 U 位，避免设备块拦截）
-  $rackBody.addEventListener('dragover', handleRackDragOver);
-  $rackBody.addEventListener('dragleave', handleRackDragLeave);
-  $rackBody.addEventListener('drop', handleRackDrop);
-
-  // 手机端：点击机柜放置选中设备
-  $rackBody.addEventListener('click', (e) => {
-    if (!_selectedSize) return;
-    // 点到设备块上则不处理（让设备块处理编辑）
-    if (e.target.closest('.device-block')) return;
-    // 点到箭头按钮不处理
-    if (e.target.closest('.dev-move')) return;
-
-    const u = getUFromMouse(e);
-    if (!canPlaceDevice(u, _selectedSize)) {
-      shakeElement($rackBody);
-      return;
-    }
-    addDevice(u, _selectedSize);
-    clearSelection();
-  });
-}
-
-// 点击空白区域取消选中
-document.addEventListener('click', (e) => {
-  if (!_selectedSize) return;
-  if (e.target.closest('#devicePalette')) return;
-  if (e.target.closest('#rackBody')) return;
-  clearSelection();
-});
-
-function getUFromMouse(e) {
-  const rect = $rackBody.getBoundingClientRect();
-  const y = e.clientY - rect.top;
-  return Math.floor(y / state.uHeight) + 1;
-}
-
-function getDragSize(e) {
-  // 优先从 dataTransfer 读取（drop 事件中 Firefox 也能读取），dragover 用全局变量兜底
-  try {
-    const data = JSON.parse(e.dataTransfer.getData('application/json'));
-    if (data.uSize) return data.uSize;
-  } catch (_) {}
-  return _dragSize;
-}
-
-function handleRackDragOver(e) {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'copy';
-  const u = getUFromMouse(e);
-  const size = getDragSize(e);
-  if (u !== state._hoverU || size !== state._hoverSize) {
-    state._hoverU = u;
-    state._hoverSize = size;
-    updateSlotHighlights();
-  }
-}
-
-function handleRackDragLeave(e) {
-  // 只在真正离开 rackBody 时清除
-  if (!e.relatedTarget || !$rackBody.contains(e.relatedTarget)) {
-    state._hoverU = null;
-    state._hoverSize = null;
-    updateSlotHighlights();
-  }
-}
-
-function handleRackDrop(e) {
-  e.preventDefault();
-  const u = getUFromMouse(e);
-  const size = getDragSize(e);
-
-  state._hoverU = null;
-  state._hoverSize = null;
-  updateSlotHighlights();
-
-  if (!canPlaceDevice(u, size)) {
-    shakeElement($rackBody);
-    return;
-  }
-
-  addDevice(u, size);
-}
-
-// ==================== 设备管理 ====================
-function canPlaceDevice(uPos, uSize, excludeId) {
-  // 边界检查
-  if (uPos < 1 || uPos + uSize - 1 > state.rackHeight) return false;
-
-  // 重叠检查
-  for (const dev of state.devices) {
+// ==================== 放置规则 ====================
+function canPlace(rack, uPos, uSize, excludeId) {
+  if (!rack) return false;
+  if (uPos < 1 || uPos + uSize - 1 > rack.height) return false;
+  for (const dev of rack.devices) {
     if (excludeId && dev.id === excludeId) continue;
     const devStart = dev.uPos;
     const devEnd = dev.uPos + dev.uSize - 1;
@@ -1303,18 +1524,66 @@ function canPlaceDevice(uPos, uSize, excludeId) {
   return true;
 }
 
-function addDevice(uPos, uSize) {
+// 从目标 U 位向外找最近的可用位置（先向上找，再向下找）
+function findNearestFreePos(rack, uPos, uSize, excludeId) {
+  const maxU = rack.height - uSize + 1;
+  if (maxU < 1) return null;
+  const start = Math.max(1, Math.min(maxU, uPos));
+  if (canPlace(rack, start, uSize, excludeId)) return start;
+  for (let d = 1; d <= rack.height; d++) {
+    if (start - d >= 1 && canPlace(rack, start - d, uSize, excludeId)) return start - d;
+    if (start + d <= maxU && canPlace(rack, start + d, uSize, excludeId)) return start + d;
+  }
+  return null;
+}
+
+function findNearestPos(rack, dev, direction) {
+  if (direction === 'up') {
+    for (let pos = dev.uPos - 1; pos >= 1; pos--) {
+      if (canPlace(rack, pos, dev.uSize, dev.id)) return pos;
+    }
+  } else {
+    const maxPos = rack.height - dev.uSize + 1;
+    for (let pos = dev.uPos + 1; pos <= maxPos; pos++) {
+      if (canPlace(rack, pos, dev.uSize, dev.id)) return pos;
+    }
+  }
+  return null;
+}
+
+function canMoveUp(rack, dev) { return findNearestPos(rack, dev, 'up') !== null; }
+function canMoveDown(rack, dev) { return findNearestPos(rack, dev, 'down') !== null; }
+
+function moveDevice(rack, dev, direction) {
+  const newPos = findNearestPos(rack, dev, direction);
+  if (newPos === null) return;
+  dev.uPos = newPos;
+  rack.devices.sort((a, b) => a.uPos - b.uPos);
+  redrawRackBodies();
+  renderDeviceList();
+  updateRackStats(rack);
+  updateSummary();
+}
+
+// ==================== 添删设备 ====================
+function addDevice(rackId, uPos, uSize) {
+  const rack = getRack(rackId);
+  if (!rack) return null;
   const dev = {
-    id: state.nextId++,
+    id: state.nextDeviceId++,
     name: getDefaultName(uSize),
     uPos,
     uSize,
     color: PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)],
   };
-  state.devices.push(dev);
-  state.devices.sort((a, b) => a.uPos - b.uPos);
-  renderRack();
-  openEditModal(dev.id);
+  rack.devices.push(dev);
+  rack.devices.sort((a, b) => a.uPos - b.uPos);
+  redrawRackBodies();
+  renderDeviceList();
+  updateRackStats(rack);
+  updateSummary();
+  openEditModal(rackId, dev.id);
+  return dev;
 }
 
 function getDefaultName(size) {
@@ -1322,171 +1591,358 @@ function getDefaultName(size) {
   return names[size] || `${size}U设备`;
 }
 
-function removeDevice(id) {
-  state.devices = state.devices.filter(d => d.id !== id);
-  renderRack();
+function removeDevice(devId) {
+  const loc = locateDevice(devId);
+  if (!loc) return;
+  loc.rack.devices = loc.rack.devices.filter(d => d.id !== devId);
+  redrawRackBodies();
+  renderDeviceList();
+  updateRackStats(loc.rack);
+  updateSummary();
 }
 
-function findNearestPos(dev, direction) {
-  // 向上/向下搜索最近的可用空位（可跨过其他设备）
-  if (direction === 'up') {
-    for (let pos = dev.uPos - 1; pos >= 1; pos--) {
-      if (canPlaceDevice(pos, dev.uSize, dev.id)) return pos;
-    }
-  } else {
-    const maxPos = state.rackHeight - dev.uSize + 1;
-    for (let pos = dev.uPos + 1; pos <= maxPos; pos++) {
-      if (canPlaceDevice(pos, dev.uSize, dev.id)) return pos;
-    }
+// ==================== 机柜管理 ====================
+function addRack(height, name, rerender) {
+  if (state.racks.length >= MAX_RACKS) return false;
+  const id = state.nextRackId++;
+  state.racks.push({
+    id,
+    name: name || `机柜 ${id}`,
+    height: height || 42,
+    devices: [],
+  });
+  if (rerender !== false) measureAndRender();
+  return true;
+}
+
+function removeRack(rackId) {
+  if (state.racks.length <= 1) return;
+  const rack = getRack(rackId);
+  if (!rack) return;
+  if (rack.devices.length > 0) {
+    if (!confirm(`移除「${rack.name}」会同时删除其中 ${rack.devices.length} 个设备，确定继续？`)) return;
   }
-  return null;
+  if (_copyState && _copyState.rackId === rackId) endCopyMode();
+  state.racks = state.racks.filter(r => r.id !== rackId);
+  measureAndRender();
 }
 
-function canMoveUp(id) {
-  const dev = findDevice(id);
-  if (!dev) return false;
-  return findNearestPos(dev, 'up') !== null;
+function setRackHeight(rackId, newHeight) {
+  const rack = getRack(rackId);
+  if (!rack || rack.height === newHeight) return;
+
+  const outOfRange = rack.devices.filter(d => d.uPos + d.uSize - 1 > newHeight);
+  if (outOfRange.length > 0) {
+    const names = outOfRange.map(d => d.name).join('、');
+    if (!confirm(`切换到 ${newHeight}U 将移除以下设备：${names}\n\n确定继续？`)) return;
+    rack.devices = rack.devices.filter(d => d.uPos + d.uSize - 1 <= newHeight);
+  }
+
+  rack.height = newHeight;
+  endCopyMode();
+  measureLayout();
+  renderAll();
 }
 
-function canMoveDown(id) {
-  const dev = findDevice(id);
-  if (!dev) return false;
-  return findNearestPos(dev, 'down') !== null;
+function renameRack(rackId, name) {
+  const rack = getRack(rackId);
+  if (!rack) return;
+  rack.name = name || rack.name;
+  renderDeviceList();
 }
 
-function moveDeviceUp(id) {
-  const dev = findDevice(id);
-  if (!dev) return;
-  const newPos = findNearestPos(dev, 'up');
-  if (newPos === null) return;
-  dev.uPos = newPos;
-  state.devices.sort((a, b) => a.uPos - b.uPos);
-  renderRack();
+// ==================== 左侧设备面板拖拽 ====================
+function setupPalette() {
+  const cards = document.querySelectorAll('#devicePalette .device-card');
+  cards.forEach(card => {
+    card.addEventListener('dragstart', (e) => {
+      _paletteDragging = true;
+      endCopyMode();
+      const size = parseInt(card.dataset.size, 10);
+      _paletteSize = size;
+      try {
+        e.dataTransfer.setData('application/json', JSON.stringify({ uSize: size }));
+        e.dataTransfer.setData('text/plain', String(size));
+      } catch (_) {}
+      e.dataTransfer.effectAllowed = 'copy';
+      card.classList.add('dragging');
+      clearSelection();
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      _paletteSize = 1;
+      setHover(null, null, null);
+      setTimeout(() => { _paletteDragging = false; }, 50);
+    });
+
+    // 手机端：点击选中，再点机柜放置
+    card.addEventListener('click', () => {
+      if (_paletteDragging) return;
+      const size = parseInt(card.dataset.size, 10);
+      if (_selectedSize === size) {
+        clearSelection();
+      } else {
+        clearSelection();
+        endCopyMode();
+        _selectedSize = size;
+        card.classList.add('selected');
+      }
+    });
+  });
+
+  // 点击空白处取消选中
+  document.addEventListener('click', (e) => {
+    if (!_selectedSize) return;
+    if (e.target.closest('#devicePalette')) return;
+    if (e.target.closest('.rack-body')) return;
+    clearSelection();
+  });
 }
 
-function moveDeviceDown(id) {
-  const dev = findDevice(id);
-  if (!dev) return;
-  const newPos = findNearestPos(dev, 'down');
-  if (newPos === null) return;
-  dev.uPos = newPos;
-  state.devices.sort((a, b) => a.uPos - b.uPos);
-  renderRack();
+function clearSelection() {
+  _selectedSize = null;
+  document.querySelectorAll('#devicePalette .device-card').forEach(c => c.classList.remove('selected'));
+  setHover(null, null, null);
 }
 
-// ==================== 设备拖拽移动 ====================
-function setupDeviceDrag() {
-  $rackBody.addEventListener('mousedown', (e) => {
-    // 复制模式下不启动设备拖拽
-    if (_copyState) return;
-    // 只在设备块本体上启动拖拽（排除箭头和删除按钮）
-    const block = e.target.closest('.device-block');
-    if (!block) return;
-    if (e.target.classList.contains('dev-move')) return;
-    if (e.target.classList.contains('dev-delete')) return;
+function paletteDragSize(e) {
+  try {
+    const data = JSON.parse(e.dataTransfer.getData('application/json'));
+    if (data && data.uSize) return data.uSize;
+  } catch (_) {}
+  try {
+    const raw = parseInt(e.dataTransfer.getData('text/plain'), 10);
+    if (raw) return raw;
+  } catch (_) {}
+  return _paletteSize;
+}
+
+function bodyFromEvent(e) {
+  const el = e.target;
+  if (!el || !el.closest) return null;
+  return el.closest('.rack-body');
+}
+
+function uFromY(body, clientY, rack) {
+  const rect = body.getBoundingClientRect();
+  const raw = Math.floor((clientY - rect.top) / state.uHeight) + 1;
+  return Math.max(1, Math.min(rack.height, raw));
+}
+
+function setupGridEvents() {
+  // 全局允许拖放
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => e.preventDefault());
+
+  $rackGrid.addEventListener('dragover', (e) => {
+    const body = bodyFromEvent(e);
+    if (!body) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    const rack = getRack(parseInt(body.dataset.rackId, 10));
+    if (!rack) return;
+    const u = uFromY(body, e.clientY, rack);
+    setHover(rack.id, u, paletteDragSize(e));
+  });
+
+  $rackGrid.addEventListener('dragleave', (e) => {
+    const body = bodyFromEvent(e);
+    if (!body) return;
+    const to = e.relatedTarget;
+    if (!to || !body.contains(to)) {
+      if (state.hover.rackId === parseInt(body.dataset.rackId, 10)) setHover(null, null, null);
+    }
+  });
+
+  $rackGrid.addEventListener('drop', (e) => {
+    const body = bodyFromEvent(e);
+    if (!body) return;
+    e.preventDefault();
+    const rack = getRack(parseInt(body.dataset.rackId, 10));
+    if (!rack) return;
+    const u = uFromY(body, e.clientY, rack);
+    const size = paletteDragSize(e);
+    setHover(null, null, null);
+    if (!canPlace(rack, u, size)) {
+      shakeElement(body);
+      return;
+    }
+    addDevice(rack.id, u, size);
+  });
+
+  // 点击设备上的按钮 / 手机上点机柜放置
+  $rackGrid.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('.dev-delete');
+    if (delBtn) {
+      const block = delBtn.closest('.device-block');
+      removeDevice(parseInt(block.dataset.id, 10));
+      return;
+    }
+    const moveBtn = e.target.closest('.dev-move');
+    if (moveBtn) {
+      const block = moveBtn.closest('.device-block');
+      const loc = locateDevice(parseInt(block.dataset.id, 10));
+      if (loc) moveDevice(loc.rack, loc.dev, moveBtn.dataset.dir);
+      return;
+    }
     if (e.target.closest('.dev-copy')) return;
 
-    const id = parseInt(block.dataset.id);
-    const dev = findDevice(id);
-    if (!dev) return;
+    // 手机端：已选中尺寸，点机柜空白处放置
+    if (_selectedSize) {
+      if (e.target.closest('.device-block')) return;
+      const body = e.target.closest('.rack-body');
+      if (!body) return;
+      const rack = getRack(parseInt(body.dataset.rackId, 10));
+      if (!rack) return;
+      const u = uFromY(body, e.clientY, rack);
+      if (!canPlace(rack, u, _selectedSize)) {
+        shakeElement(body);
+        return;
+      }
+      addDevice(rack.id, u, _selectedSize);
+      clearSelection();
+    }
+  });
+
+  // 双击设备块编辑
+  $rackGrid.addEventListener('dblclick', (e) => {
+    if (_copyState) return;
+    const block = e.target.closest('.device-block');
+    if (!block) return;
+    if (e.target.closest('button')) return;
+    openEditModal(parseInt(block.dataset.rackId, 10), parseInt(block.dataset.id, 10));
+  });
+
+  // 拖动设备（可跨机柜）
+  setupDeviceDrag();
+}
+
+// ==================== 拖动设备 ====================
+function setupDeviceDrag() {
+  $rackGrid.addEventListener('mousedown', (e) => {
+    if (_copyState) return;
+    const block = e.target.closest('.device-block');
+    if (!block) return;
+    if (e.target.closest('button')) return;
+
+    const loc = locateDevice(parseInt(block.dataset.id, 10));
+    if (!loc) return;
 
     e.preventDefault();
-    const rect = $rackBody.getBoundingClientRect();
+    const body = block.parentElement;
+    const rect = body.getBoundingClientRect();
     _dragState = {
-      dev,
-      startY: e.clientY,
-      offsetY: e.clientY - (rect.top + (dev.uPos - 1) * state.uHeight),
-      clone: null,
-      isDragging: false,
+      rack: loc.rack,
+      dev: loc.dev,
       block,
+      body,
+      startY: e.clientY,
+      offsetY: e.clientY - (rect.top + (loc.dev.uPos - 1) * state.uHeight),
+      isDragging: false,
+      clone: null,
+      targetRack: null,
     };
   });
 
   document.addEventListener('mousemove', (e) => {
     if (!_dragState) return;
     const dist = Math.abs(e.clientY - _dragState.startY);
-    if (!_dragState.isDragging && dist < 4) return; // 阈值防误触
+    if (!_dragState.isDragging && dist < 4) return;
 
     if (!_dragState.isDragging) {
       _dragState.isDragging = true;
       _dragState.block.style.opacity = '0.25';
-      // 创建拖拽克隆体
+      const src = _dragState.block.getBoundingClientRect();
       const clone = _dragState.block.cloneNode(true);
       clone.style.position = 'fixed';
       clone.style.zIndex = '200';
       clone.style.pointerEvents = 'none';
       clone.style.opacity = '0.85';
-      clone.style.width = _dragState.block.offsetWidth + 'px';
+      clone.style.width = src.width + 'px';
+      clone.style.left = src.left + 'px';
       clone.style.boxShadow = '0 4px 20px rgba(0,0,0,0.4)';
       clone.style.transition = 'none';
       document.body.appendChild(clone);
       _dragState.clone = clone;
     }
 
-    // 移动克隆体
-    const rackRect = $rackBody.getBoundingClientRect();
-    _dragState.clone.style.left = rackRect.left + 'px';
-    _dragState.clone.style.top = (e.clientY - _dragState.offsetY) + 'px';
+    const body = rackBodyAt(e.clientX, e.clientY);
+    const rack = body ? getRack(parseInt(body.dataset.rackId, 10)) : null;
+    _dragState.targetRack = rack;
 
-    // 更新高亮
-    const relY = e.clientY - rackRect.top;
-    const maxU = state.rackHeight - _dragState.dev.uSize + 1;
-    const targetU = Math.max(1, Math.min(maxU, Math.floor(relY / state.uHeight) + 1));
-    state._hoverU = targetU;
-    state._hoverSize = _dragState.dev.uSize;
-    updateSlotHighlights();
+    if (_dragState.clone) {
+      _dragState.clone.style.top = (e.clientY - _dragState.offsetY) + 'px';
+      _dragState.clone.style.left = (_dragState.body.getBoundingClientRect().left) + 'px';
+    }
+
+    if (rack) {
+      const u = uFromY(body, e.clientY, rack);
+      const maxU = rack.height - _dragState.dev.uSize + 1;
+      const targetU = Math.max(1, Math.min(Math.max(1, maxU), u));
+      setHover(rack.id, targetU, _dragState.dev.uSize);
+    } else {
+      setHover(null, null, null);
+    }
   });
 
   document.addEventListener('mouseup', (e) => {
     if (!_dragState) return;
+    const st = _dragState;
 
-    if (_dragState.isDragging) {
-      const rackRect = $rackBody.getBoundingClientRect();
-      const relY = e.clientY - rackRect.top;
-      const maxU = state.rackHeight - _dragState.dev.uSize + 1;
-      let targetU = Math.max(1, Math.min(maxU, Math.floor(relY / state.uHeight) + 1));
+    if (st.isDragging) {
+      const body = rackBodyAt(e.clientX, e.clientY);
+      const targetRack = body ? getRack(parseInt(body.dataset.rackId, 10)) : null;
 
-      // 找最近的可用空位
-      let finalPos = null;
-      for (let p = targetU; p >= 1; p--) {
-        if (canPlaceDevice(p, _dragState.dev.uSize, _dragState.dev.id)) { finalPos = p; break; }
-      }
-      if (finalPos === null) {
-        for (let p = targetU + 1; p <= maxU; p++) {
-          if (canPlaceDevice(p, _dragState.dev.uSize, _dragState.dev.id)) { finalPos = p; break; }
+      if (targetRack) {
+        const maxU = targetRack.height - st.dev.uSize + 1;
+        if (maxU >= 1) {
+          const rawU = Math.min(maxU, Math.max(1, uFromY(body, e.clientY, targetRack)));
+          const finalPos = findNearestFreePos(
+            targetRack, rawU, st.dev.uSize, st.rack.id === targetRack.id ? st.dev.id : null
+          );
+          if (finalPos !== null) {
+            if (st.rack.id !== targetRack.id) {
+              st.rack.devices = st.rack.devices.filter(d => d.id !== st.dev.id);
+              st.rack.devices.sort((a, b) => a.uPos - b.uPos);
+              st.dev.uPos = finalPos;
+              targetRack.devices.push(st.dev);
+              targetRack.devices.sort((a, b) => a.uPos - b.uPos);
+            } else {
+              st.dev.uPos = finalPos;
+              st.rack.devices.sort((a, b) => a.uPos - b.uPos);
+            }
+            renderAll();
+          }
         }
       }
 
-      if (finalPos !== null && finalPos !== _dragState.dev.uPos) {
-        _dragState.dev.uPos = finalPos;
-        state.devices.sort((a, b) => a.uPos - b.uPos);
-        renderRack();
-      } else {
-        // 位置没变，恢复原状
-        if (_dragState.block) _dragState.block.style.opacity = '';
-        state._hoverU = null;
-        state._hoverSize = null;
-        updateSlotHighlights();
-      }
-
-      if (_dragState.clone) _dragState.clone.remove();
+      if (st.clone) st.clone.remove();
+      if (st.block) st.block.style.opacity = '';
+      setHover(null, null, null);
     }
 
     _dragState = null;
   });
 }
 
+function rackBodyAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el || !el.closest) return null;
+  return el.closest('.rack-body');
+}
+
 // ==================== 复制设备 ====================
-// 复制一台已放置的设备，再拖/点到目标位置放置；可连续放置多个相同设备
+// 复制一台已放置的设备，拖/点/放到任意机柜；可连续放置多个相同设备
 function setupCopyMode() {
   // 设备块上的复制按钮（事件委托，重新渲染后依然有效）
-  $rackBody.addEventListener('pointerdown', (e) => {
+  $rackGrid.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest && e.target.closest('.dev-copy');
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
-    const dev = findDevice(parseInt(btn.dataset.id));
-    if (dev) startCopyMode(dev);
+    const block = btn.closest('.device-block');
+    const loc = locateDevice(parseInt(block.dataset.id, 10));
+    if (loc) startCopyMode(loc.rack.id, loc.dev);
   }, true);
 
   document.addEventListener('pointerdown', (e) => {
@@ -1494,7 +1950,7 @@ function setupCopyMode() {
     _copyState.downX = e.clientX;
     _copyState.downY = e.clientY;
     _copyState.moved = false;
-    _copyState.downInRack = isInsideRack(e.clientX, e.clientY);
+    _copyState.downInRack = !!rackBodyAt(e.clientX, e.clientY);
     _copyState.gestureType = e.pointerType || 'mouse';
     _copyState.downOnCopy = !!(e.target.closest && e.target.closest('.dev-copy'));
     updateCopyPreview(e.clientX, e.clientY);
@@ -1514,62 +1970,68 @@ function setupCopyMode() {
     const st = _copyState;
     const t = e.target;
     // 点在按钮（复制/删除/上下箭头/提示条取消/弹窗按钮）上时不放置
-    if (t && t.closest && (t.closest('button') || t.closest('#modalOverlay'))) return;
+    if (t.closest && (t.closest('button') || t.closest('#modalOverlay'))) return;
+    if (st.target === null) {
+      // 没对准任何可放位置：机柜外直接忽略，机柜内提示一下
+      if (rackBodyAt(e.clientX, e.clientY)) shakeElement(rackBodyAt(e.clientX, e.clientY));
+      return;
+    }
     // 触屏上在机柜内滑动（滚动）时不要误放；鼠标拖拽和从复制按钮起手的拖动都视为“拖副本”
     const touchLike = st.gestureType === 'touch' || st.gestureType === 'pen';
     if (touchLike && st.moved && st.downInRack && !st.downOnCopy) return;
-    if (!isInsideRack(e.clientX, e.clientY)) return;
 
     updateCopyPreview(e.clientX, e.clientY);
     if (_copyState && _copyState.target !== null) {
-      placeCopy(_copyState.target);
-    } else {
-      shakeElement($rackBody);
+      placeCopy(_copyState.targetRackId, _copyState.target);
     }
   });
 
-  // 滚动 / 窗口尺寸变化时重新对齐预览
+  // 滚动 / 尺寸变化时重新对齐预览
   const refresh = () => { if (_copyState) updateCopyPreview(); };
   window.addEventListener('scroll', refresh, true);
   window.addEventListener('resize', refresh);
 }
 
-function isInsideRack(x, y) {
-  if (typeof x !== 'number' || typeof y !== 'number') return false;
-  // 用命中测试判断，避免机柜被滚动容器裁掉的部分也算“在机柜里”
-  const el = document.elementFromPoint(x, y);
-  return !!(el && $rackBody.contains(el));
-}
-
-function copyDevice(id) {
-  const dev = findDevice(id);
-  if (dev) startCopyMode(dev);
+function copyDevice(devId) {
+  const loc = locateDevice(devId);
+  if (loc) startCopyMode(loc.rack.id, loc.dev);
 }
 
 function copyFromModal() {
-  const dev = findDevice(state.editingId);
-  if (!dev) return;
+  if (!state.editing) return;
+  const loc = locateDevice(state.editing.devId);
+  if (!loc) return;
   closeModal();
-  startCopyMode(dev);
+  startCopyMode(loc.rack.id, loc.dev);
 }
 
-function startCopyMode(dev) {
+function startCopyMode(rackId, dev) {
   if (!dev) return;
   const sameDev = !!(_copyState && _copyState.dev && _copyState.dev.id === dev.id);
   clearSelection();
   if (_copyState && _copyState.ghost) _copyState.ghost.remove();
-  $rackBody.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
+  document.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
+  document.querySelectorAll('.rack-body.copy-mode').forEach(b => b.classList.remove('copy-mode'));
 
   const ghost = document.createElement('div');
   ghost.className = 'copy-ghost';
   ghost.style.background = dev.color;
   ghost.innerHTML = `<span class="copy-ghost-label">${escapeHTML(dev.name)}</span>`;
   ghost.style.display = 'none';
-  $rackBody.appendChild(ghost); // 放进机柜内，随机柜滚动/裁切
+
+  const srcBody = rackBodyOf(rackId);
+  if (srcBody) {
+    srcBody.appendChild(ghost);
+    srcBody.classList.add('copy-mode');
+  } else {
+    document.body.appendChild(ghost);
+  }
 
   _copyState = {
+    rackId,
     dev,
     ghost,
+    targetRackId: rackId,
     target: null,
     lastX: null,
     lastY: null,
@@ -1588,13 +2050,11 @@ function startCopyMode(dev) {
   }
   $copyHintName.textContent = dev.name;
   $copyHint.classList.remove('hidden');
-  $rackBody.classList.add('copy-mode');
 
-  // 源设备加虚线框（重新渲染后由 renderDeviceBlock 保持）
-  const srcEl = $rackBody.querySelector(`.device-block[data-id="${dev.id}"]`);
+  // 源设备加虚线框，并立即在源设备附近显示预览
+  const srcEl = document.querySelector(`.device-block[data-id="${dev.id}"]`);
   if (srcEl) {
     srcEl.classList.add('copy-source');
-    // 立即在源设备附近显示预览，明确告诉用户已经进入复制模式
     const r = srcEl.getBoundingClientRect();
     updateCopyPreview(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2));
   }
@@ -1607,24 +2067,9 @@ function endCopyMode() {
   _copyCount = 0;
   $copyHintCount.textContent = '';
   $copyHint.classList.add('hidden');
-  $rackBody.classList.remove('copy-mode');
-  state._hoverU = null;
-  state._hoverSize = null;
-  updateSlotHighlights();
-  $rackBody.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
-}
-
-// 从目标 U 位向外找最近的可用位置（先向上找，再向下找）
-function findNearestFreePos(uPos, uSize) {
-  const maxU = state.rackHeight - uSize + 1;
-  if (maxU < 1) return null;
-  const start = Math.max(1, Math.min(maxU, uPos));
-  if (canPlaceDevice(start, uSize)) return start;
-  for (let d = 1; d <= state.rackHeight; d++) {
-    if (start - d >= 1 && canPlaceDevice(start - d, uSize)) return start - d;
-    if (start + d <= maxU && canPlaceDevice(start + d, uSize)) return start + d;
-  }
-  return null;
+  document.querySelectorAll('.rack-body.copy-mode').forEach(b => b.classList.remove('copy-mode'));
+  document.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
+  setHover(null, null, null);
 }
 
 function updateCopyPreview(clientX, clientY) {
@@ -1634,26 +2079,30 @@ function updateCopyPreview(clientX, clientY) {
   if (clientY !== undefined) st.lastY = clientY;
   if (st.lastX === null || st.lastY === null) return;
 
-  const rect = $rackBody.getBoundingClientRect();
+  const body = rackBodyAt(st.lastX, st.lastY);
   const ghost = st.ghost;
 
-  if (!isInsideRack(st.lastX, st.lastY)) {
+  if (!body) {
     ghost.style.display = 'none';
     st.target = null;
-    state._hoverU = null;
-    state._hoverSize = null;
-    updateSlotHighlights();
+    setHover(null, null, null);
     return;
   }
 
-  const maxU = Math.max(1, state.rackHeight - st.dev.uSize + 1);
-  const raw = Math.floor((st.lastY - rect.top) / state.uHeight) + 1;
+  const rack = getRack(parseInt(body.dataset.rackId, 10));
+  if (!rack) return;
+
+  if (ghost.parentNode !== body) body.appendChild(ghost);
+  body.classList.add('copy-mode');
+
+  const maxU = Math.max(1, rack.height - st.dev.uSize + 1);
+  const raw = uFromY(body, st.lastY, rack);
   const clamped = Math.max(1, Math.min(maxU, raw));
-  const target = findNearestFreePos(clamped, st.dev.uSize);
+  const target = findNearestFreePos(rack, clamped, st.dev.uSize);
   st.target = target;
+  st.targetRackId = rack.id;
 
   ghost.style.display = 'flex';
-  if (ghost.parentNode !== $rackBody) $rackBody.appendChild(ghost);
   const ghostH = st.dev.uSize * state.uHeight - 4;
   ghost.style.height = ghostH + 'px';
   ghost.classList.toggle('compact', ghostH < 24);
@@ -1663,32 +2112,34 @@ function updateCopyPreview(clientX, clientY) {
   ghost.classList.toggle('invalid', target === null);
 
   if (target === null) {
-    state._hoverU = null;
-    state._hoverSize = null;
+    setHover(null, null, null);
   } else {
-    state._hoverU = target;
-    state._hoverSize = st.dev.uSize;
+    setHover(rack.id, target, st.dev.uSize);
   }
-  updateSlotHighlights();
 }
 
-function placeCopy(uPos) {
+function placeCopy(rackId, uPos) {
   if (!_copyState) return;
+  const rack = getRack(rackId);
   const src = _copyState.dev;
-  if (!canPlaceDevice(uPos, src.uSize)) return;
+  if (!rack || !canPlace(rack, uPos, src.uSize)) return;
 
   const dev = {
-    id: state.nextId++,
+    id: state.nextDeviceId++,
     name: src.name,
     uPos,
     uSize: src.uSize,
     color: src.color,
   };
-  state.devices.push(dev);
-  state.devices.sort((a, b) => a.uPos - b.uPos);
-  renderRack();
+  rack.devices.push(dev);
+  rack.devices.sort((a, b) => a.uPos - b.uPos);
 
-  const el = $rackBody.querySelector(`.device-block[data-id="${dev.id}"]`);
+  redrawRackBodies();
+  renderDeviceList();
+  updateRackStats(rack);
+  updateSummary();
+
+  const el = $rackGrid.querySelector(`.device-block[data-id="${dev.id}"]`);
   if (el) {
     el.classList.add('just-copied');
     setTimeout(() => el.classList.remove('just-copied'), 750);
@@ -1700,16 +2151,135 @@ function placeCopy(uPos) {
   updateCopyPreview(_copyState.lastX, _copyState.lastY);
 }
 
-function clearAll() {
-  endCopyMode();
-  if (state.devices.length === 0) return;
-  if (!confirm(`确定要清空全部 ${state.devices.length} 个设备吗？`)) return;
-  state.devices = [];
-  renderRack();
+// ==================== 统计 ====================
+function updateRackStats(rack) {
+  const card = $rackGrid.querySelector(`.rack-card[data-rack-id="${rack.id}"]`);
+  if (!card) return;
+  const used = rack.devices.reduce((sum, d) => sum + d.uSize, 0);
+  const stat = card.querySelector('.rack-card-stat');
+  if (stat) {
+    stat.innerHTML = `<span>已用 <b>${used}U</b> / ${rack.height}U</span>`
+                   + `<span>${getRackTotalMm(rack.height)}mm</span>`;
+  }
 }
 
-function findDevice(id) {
-  return state.devices.find(d => d.id === id);
+function updateSummary() {
+  const devices = totalDevices();
+  const used = state.racks.reduce((sum, r) => sum + r.devices.reduce((s, d) => s + d.uSize, 0), 0);
+  const total = state.racks.reduce((sum, r) => sum + r.height, 0);
+  $sumRacks.textContent = state.racks.length;
+  $sumDevices.textContent = devices;
+  $sumUsed.textContent = used;
+  $sumTotal.textContent = total;
+}
+
+// ==================== 设备列表 ====================
+function renderDeviceList() {
+  const total = totalDevices();
+  if (total === 0) {
+    $deviceList.innerHTML = '<div class="empty-hint">暂无设备，从左侧拖入</div>';
+    return;
+  }
+
+  $deviceList.innerHTML = state.racks.map(rack => {
+    const used = rack.devices.reduce((sum, d) => sum + d.uSize, 0);
+    const items = rack.devices.map(d => `
+      <div class="device-list-item" ondblclick="openEditModal(${rack.id}, ${d.id})">
+        <div class="color-dot" style="background:${d.color}"></div>
+        <div class="item-info">
+          <div class="item-name">${escapeHTML(d.name)}</div>
+          <div class="item-pos">U${d.uPos} · ${d.uSize}U</div>
+        </div>
+        <button class="list-copy" title="复制此设备" onclick="event.stopPropagation(); copyDevice(${d.id})">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>
+        </button>
+      </div>
+    `).join('');
+    return `
+      <div class="list-rack">
+        <div class="list-rack-head">
+          <span><b>${escapeHTML(rack.name)}</b></span>
+          <span>${used}U / ${rack.height}U</span>
+        </div>
+        ${items || '<div class="empty-hint" style="padding:6px 0;font-size:11px;">空机柜</div>'}
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== 工具栏 ====================
+function setupToolbar() {
+  $addRackBtn.addEventListener('click', () => {
+    if (!addRack(42)) return;
+    measureAndRender();
+    // 滚到新机柜
+    const cards = $rackGrid.querySelectorAll('.rack-card');
+    const last = cards[cards.length - 1];
+    if (last) last.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  });
+
+  $zoomOut.addEventListener('click', () => setZoom(state.zoom - ZOOM_STEP));
+  $zoomIn.addEventListener('click', () => setZoom(state.zoom + ZOOM_STEP));
+  $zoomLabel.addEventListener('dblclick', () => setZoom(1));
+
+  // Ctrl / ⌘ + 滚轮整体缩放
+  $rackScroll.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    setZoom(state.zoom + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+  }, { passive: false });
+
+  setupPan();
+  updateZoomUI();
+}
+
+// 空白处按住拖动，左右平移机柜区（触屏与滚轮本身也能滑动）
+function setupPan() {
+  let pan = null;
+  $rackScroll.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || _copyState) return;
+    const t = e.target;
+    if (t.closest('.rack-card') || t.closest('button') || t.closest('input') || t.closest('#modalOverlay')) return;
+    pan = { x: e.clientX, y: e.clientY, left: $rackScroll.scrollLeft, top: $rackScroll.scrollTop };
+    $rackScroll.classList.add('panning');
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!pan) return;
+    $rackScroll.scrollLeft = pan.left - (e.clientX - pan.x);
+    $rackScroll.scrollTop = pan.top - (e.clientY - pan.y);
+  });
+  window.addEventListener('mouseup', () => {
+    if (!pan) return;
+    pan = null;
+    $rackScroll.classList.remove('panning');
+  });
+}
+
+function setZoom(z) {
+  const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(z * 10) / 10));
+  if (Math.abs(next - state.zoom) < 1e-6) return;
+  state.zoom = next;
+  updateZoomUI();
+  measureAndRender();
+}
+
+function updateZoomUI() {
+  $zoomLabel.textContent = Math.round(state.zoom * 100) + '%';
+  $zoomOut.disabled = state.zoom <= ZOOM_MIN + 1e-6;
+  $zoomIn.disabled = state.zoom >= ZOOM_MAX - 1e-6;
+}
+
+function clearAll() {
+  endCopyMode();
+  const total = totalDevices();
+  if (total === 0) return;
+  if (!confirm(`确定要清空全部 ${total} 个设备吗？`)) return;
+  state.racks.forEach(r => { r.devices = []; });
+  redrawRackBodies();
+  renderDeviceList();
+  state.racks.forEach(updateRackStats);
+  updateSummary();
 }
 
 // ==================== 编辑弹窗 ====================
@@ -1725,19 +2295,19 @@ function setupPresetRow() {
   ).join('');
 }
 
-function openEditModal(id) {
-  const dev = findDevice(id);
-  if (!dev) return;
+function openEditModal(rackId, devId) {
+  const loc = locateDevice(devId);
+  if (!loc) return;
 
-  state.editingId = id;
-  state.modalColor = dev.color;
+  state.editing = { rackId, devId };
+  state.modalColor = loc.dev.color;
 
-  $modalTitle.textContent = `编辑设备 — ${dev.uSize}U`;
-  $modalName.value = dev.name;
+  $modalTitle.textContent = `编辑设备 — ${loc.dev.uSize}U`;
+  $modalName.value = loc.dev.name;
   $modalDelete.style.display = 'inline-block';
   $modalCopy.style.display = 'inline-block';
 
-  selectColorInModal(dev.color);
+  selectColorInModal(loc.dev.color);
 
   $modalOverlay.classList.remove('hidden');
   setTimeout(() => $modalName.focus(), 100);
@@ -1762,28 +2332,30 @@ function applyPreset(name, color) {
 }
 
 function confirmModal() {
-  const dev = findDevice(state.editingId);
-  if (!dev) return;
+  if (!state.editing) return;
+  const loc = locateDevice(state.editing.devId);
+  if (!loc) return;
 
   const name = $modalName.value.trim();
   if (!name) { $modalName.focus(); return; }
 
-  dev.name = name;
-  dev.color = state.modalColor;
+  loc.dev.name = name;
+  loc.dev.color = state.modalColor;
 
   closeModal();
-  renderRack();
+  redrawRackBodies();
+  renderDeviceList();
 }
 
 function deleteFromModal() {
-  const id = state.editingId;
+  const editing = state.editing;
   closeModal();
-  removeDevice(id);
+  if (editing) removeDevice(editing.devId);
 }
 
 function closeModal() {
   $modalOverlay.classList.add('hidden');
-  state.editingId = null;
+  state.editing = null;
 }
 
 // 点击遮罩关闭
@@ -1801,72 +2373,16 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// ==================== 机柜高度切换 ====================
-function setupHeightButtons() {
-  document.querySelectorAll('.height-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const newHeight = parseInt(btn.dataset.height);
-      if (newHeight === state.rackHeight) return;
-
-      // 检查是否有设备超出范围
-      const outOfRange = state.devices.filter(d => d.uPos + d.uSize - 1 > newHeight);
-      if (outOfRange.length > 0) {
-        const names = outOfRange.map(d => d.name).join('、');
-        if (!confirm(`切换到 ${newHeight}U 将移除以下设备：${names}\n\n确定继续？`)) return;
-        state.devices = state.devices.filter(d => d.uPos + d.uSize - 1 <= newHeight);
-      }
-
-      state.rackHeight = newHeight;
-      endCopyMode();
-      document.querySelectorAll('.height-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      recalcUHeight();
-      renderRack();
-    });
-  });
-}
-
-// ==================== 设备列表渲染 ====================
-function renderDeviceList() {
-  if (state.devices.length === 0) {
-    $deviceList.innerHTML = '<div class="empty-hint">暂无设备，从左侧拖入</div>';
-    return;
-  }
-
-  $deviceList.innerHTML = state.devices.map(d => `
-    <div class="device-list-item" ondblclick="openEditModal(${d.id})">
-      <div class="color-dot" style="background:${d.color}"></div>
-      <div class="item-info">
-        <div class="item-name">${escapeHTML(d.name)}</div>
-        <div class="item-pos">U${d.uPos} · ${d.uSize}U</div>
-      </div>
-      <button class="list-copy" title="复制此设备" onclick="event.stopPropagation(); copyDevice(${d.id})">
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5H3.6a1.1 1.1 0 0 0-1.1 1.1v6.9"/></svg>
-      </button>
-    </div>
-  `).join('');
-}
-
-// ==================== 统计 ====================
-function updateStats() {
-  const used = state.devices.reduce((sum, d) => sum + d.uSize, 0);
-  const free = state.rackHeight - used;
-  $statUsed.textContent = used;
-  $statFree.textContent = free;
-  // 更新机柜总高 mm 显示
-  const mmEl = document.getElementById('statTotalMm');
-  if (mmEl) mmEl.textContent = getRackTotalMm(state.rackHeight) + 'mm';
-}
-
 // ==================== 导出 ====================
 function exportImage() {
-  const wrapper = document.getElementById('rackWrapper');
-  html2canvas(wrapper, {
+  const target = document.getElementById('rackGrid');
+  html2canvas(target, {
     backgroundColor: '#16161e',
     scale: 2,
   }).then(canvas => {
     const link = document.createElement('a');
-    link.download = `机柜模拟_${state.rackHeight}U_${getRackTotalMm(state.rackHeight)}mm_${new Date().toISOString().slice(0,10)}.png`;
+    const date = new Date().toISOString().slice(0, 10);
+    link.download = `机柜模拟_${state.racks.length}个机柜_${date}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   }).catch(err => {
@@ -1882,6 +2398,7 @@ function escapeHTML(str) {
 }
 
 function shakeElement(el) {
+  if (!el) return;
   el.style.animation = 'none';
   el.offsetHeight; // reflow
   el.style.animation = 'shake 0.4s ease';
