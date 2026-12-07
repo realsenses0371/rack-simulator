@@ -64,6 +64,14 @@ state = {
 | `updateRackStats` / `updateSummary` | 单柜与总览统计 |
 | `renderDeviceList()` | 右侧已安装设备列表（按机柜分组，含复制入口） |
 | `openEditModal` / `confirmModal` / `deleteFromModal` | 设备编辑弹窗 |
+| `planData()` / `planSignature()` | 生成方案快照（机柜名、高度、设备名/位置/尺寸/颜色、缩放）/ 内容指纹 |
+| `normalizePlan(raw)` | 校验外部方案数据（本机存档与导入文件共用），丢弃非法与重叠设备、超过 6 柜截断 |
+| `applyPlan(plan)` | 用方案替换当前内容，重新分配内部 id |
+| `loadSavedPlan()` | 读取 `localStorage` 存档，损坏则返回 null 回退为空方案 |
+| `saveNow(manual)` / `scheduleSave()` | 立即保存 / 变更后 600ms 防抖保存（内容未变则跳过写盘） |
+| `updateSaveHint()` | 右侧「保存」状态提示（已保存时间 / 保存中 / 失败原因） |
+| `savePlanFile()` / `importPlanFile(file)` | 导出方案 JSON 文件 / 导入方案文件（确认后替换当前内容） |
+| `setupSave()` | Ctrl+⌘+S 保存、导入 input 事件、关页/切后台前落盘 |
 | `exportImage()` | html2canvas 导出 PNG（导出整个机柜区，文件名含机柜数与日期） |
 
 ## 设备面板
@@ -100,6 +108,13 @@ state = {
 - 放置后保持复制模式，可连续放置多个，提示条显示「已放置 N 个」
 - 副本沿用原设备的名称、颜色、尺寸
 - 退出：Esc、提示条「取消」、清空全部、切换机柜高度、从左侧拖入新设备
+
+**保存：**
+- 自动保存：任何修改（设备增删改、机柜增删改、缩放）后约 0.6 秒写入 `localStorage['rack-simulator:plan:v2']`，刷新 / 关页 / 切后台都不会丢
+- 打开页面时若有存档直接恢复（含缩放比例），右侧提示「已恢复上次编辑 · 时间」；存档损坏或格式不对则回退为单个空机柜
+- 右侧「保存」区：`导出方案` 下载 `机柜方案_YYYYMMDD_HHMM.json`，`导入方案` 选择文件后确认替换（非法文件会拒绝，最多 6 个机柜）
+- 快捷键 Ctrl/⌘ + S 立即保存；浏览器禁用本机存储或空间不足时提示改用「导出方案」
+- 方案文件格式：`{ app, version, savedAt, zoom, racks: [{ name, height, devices: [{ name, uPos, uSize, color }] }] }`
 
 ## 机柜尺寸
 
