@@ -37,7 +37,8 @@ body {
 
 .app {
   display: grid;
-  grid-template-columns: 236px 1fr 264px;
+  /* 中间列用 minmax(0,1fr)，机柜变多时不会把整页撑宽，只让机柜区自己横向滚动 */
+  grid-template-columns: 236px minmax(0, 1fr) 264px;
   height: 100vh;
   gap: 0;
 }
@@ -683,6 +684,42 @@ body {
   margin-top: 2px;
 }
 
+/* ===== 右侧 - 保存 ===== */
+.save-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 15px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--text-dim);
+  transition: color 0.2s;
+}
+.save-hint::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  transition: background 0.2s;
+}
+.save-hint.saving::before { background: var(--warning); }
+.save-hint.warn { color: var(--danger); }
+.save-hint.warn::before { background: var(--danger); }
+.save-hint.flash { color: var(--accent); }
+.save-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.save-row .btn {
+  margin-bottom: 0;
+  padding: 8px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .device-list { margin-top: 4px; }
 .list-rack { margin-bottom: 10px; }
 .list-rack-head {
@@ -829,7 +866,7 @@ body {
   margin-top: 20px;
   flex-wrap: nowrap;
 }
-.modal-actions .btn { margin-bottom: 0; padding-left: 8px; padding-right: 8px; }
+.modal-actions .btn { margin-bottom: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
 
 .empty-hint {
   text-align: center;
@@ -841,7 +878,7 @@ body {
 /* ===== 手机端适配 ===== */
 @media (max-width: 768px) {
   .app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
@@ -849,6 +886,7 @@ body {
     border-right: none;
     border-bottom: 1px solid var(--border);
     overflow-y: visible;
+    min-width: 0;
   }
   .panel.right {
     border-left: none;
@@ -1044,6 +1082,16 @@ body {
         </div>
       </div>
 
+      <div class="setting-group">
+        <div class="setting-label">保存</div>
+        <div class="save-hint" id="saveHint">自动保存到本机</div>
+        <div class="save-row">
+          <button class="btn btn-outline" type="button" onclick="savePlanFile()">💾 导出方案</button>
+          <button class="btn btn-outline" type="button" onclick="document.getElementById('importFile').click()">📂 导入方案</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+
       <button class="btn btn-primary" onclick="exportImage()">📸 导出为 PNG 图片</button>
       <button class="btn btn-outline" onclick="clearAll()">🗑️ 清空全部设备</button>
     </div>
@@ -1160,6 +1208,8 @@ const $sumTotal = document.getElementById('sumTotal');
 const $copyHint = document.getElementById('copyHint');
 const $copyHintName = document.getElementById('copyHintName');
 const $copyHintCount = document.getElementById('copyHintCount');
+const $saveHint = document.getElementById('saveHint');
+const $importFile = document.getElementById('importFile');
 
 // 拖拽移动设备
 let _dragState = null; // { rack, dev, block, body, startY, offsetY, isDragging, clone, targetRack }
@@ -1197,13 +1247,21 @@ function totalDevices() {
 
 // ==================== 初始化 ====================
 function init() {
-  addRack(42, '机柜 1', false);
+  // 优先恢复上次的方案（自动保存在本机），没有存档则新建一个 42U 机柜
+  const saved = loadSavedPlan();
+  if (saved) {
+    applyPlan(saved, false);
+    updateSaveHint('已恢复上次编辑 · ' + timeText(new Date(saved.savedAt || Date.now())));
+  } else {
+    addRack(42, '机柜 1', false);
+  }
   setupPalette();
   setupGridEvents();
   setupCopyMode();
   setupToolbar();
   setupColorRow();
   setupPresetRow();
+  setupSave();
 
   measureAndRender();
 
@@ -1220,6 +1278,9 @@ function init() {
     measureAndRender();
     if (_copyState) updateCopyPreview();
   });
+
+  _saveReady = true;
+  _lastSavedSig = planSignature();
 }
 
 // 所有机柜单行平铺：100% 时让最高的机柜正好占满可视高度，缩放整体改变 U 高度与卡片宽度
@@ -1484,6 +1545,7 @@ function redrawRackBodies() {
       body.appendChild(empty);
     }
   });
+  scheduleSave();
 }
 
 // ==================== 槽位高亮 ====================
@@ -2175,6 +2237,7 @@ function updateSummary() {
 
 // ==================== 设备列表 ====================
 function renderDeviceList() {
+  scheduleSave();
   const total = totalDevices();
   if (total === 0) {
     $deviceList.innerHTML = '<div class="empty-hint">暂无设备，从左侧拖入</div>';
@@ -2372,6 +2435,230 @@ document.addEventListener('keydown', (e) => {
     endCopyMode();
   }
 });
+
+// ==================== 保存（自动存本机 + 方案文件） ====================
+const SAVE_KEY = 'rack-simulator:plan:v2'; // 本机自动保存的键名
+const SAVE_VERSION = 2;
+let _saveTimer = null;    // 自动保存的防抖定时器
+let _saveReady = false;   // 初始化完成前不触发保存
+let _saveFailed = false;  // 本机存储不可用（隐私模式 / 被浏览器禁用）
+let _lastSavedSig = '';   // 上次保存时的内容指纹，避免无谓写盘
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+function timeText(d) {
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+// 组装方案数据：只存必要字段，设备按 U 位排序
+function planData(withTime) {
+  const data = {
+    app: 'rack-simulator',
+    version: SAVE_VERSION,
+    zoom: state.zoom,
+    racks: state.racks.map(rack => ({
+      name: rack.name,
+      height: rack.height,
+      devices: rack.devices
+        .slice()
+        .sort((a, b) => a.uPos - b.uPos)
+        .map(dev => ({ name: dev.name, uPos: dev.uPos, uSize: dev.uSize, color: dev.color })),
+    })),
+  };
+  if (withTime) data.savedAt = new Date().toISOString();
+  return data;
+}
+
+function planSignature() {
+  return JSON.stringify(planData(false));
+}
+
+// 校验并规整外部数据（本机存档与导入文件共用），非法内容直接丢弃
+function normalizePlan(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.racks)) return null;
+
+  const racks = [];
+  for (const item of raw.racks.slice(0, MAX_RACKS)) {
+    if (!item || typeof item !== 'object') continue;
+    const height = RACK_SPECS[item.height] ? item.height : 42;
+    const name = typeof item.name === 'string' && item.name.trim()
+      ? item.name.trim().slice(0, 20)
+      : `机柜 ${racks.length + 1}`;
+
+    const devices = [];
+    for (const dev of (Array.isArray(item.devices) ? item.devices : [])) {
+      if (!dev || typeof dev !== 'object') continue;
+      const uSize = [1, 2, 3, 4, 6, 8].includes(dev.uSize) ? dev.uSize : null;
+      let uPos = Math.round(dev.uPos);
+      if (!uSize || !Number.isFinite(uPos)) continue;
+      uPos = Math.max(1, Math.min(height - uSize + 1, uPos));
+      if (uPos + uSize - 1 > height) continue;
+      // 同一机柜内重叠的设备只保留一个
+      if (devices.some(d => uPos <= d.uPos + d.uSize - 1 && d.uPos <= uPos + uSize - 1)) continue;
+      devices.push({
+        name: typeof dev.name === 'string' && dev.name.trim() ? dev.name.trim().slice(0, 20) : '设备',
+        uPos,
+        uSize,
+        color: /^#[0-9a-f]{6}$/i.test(dev.color) ? dev.color : PRESET_COLORS[0],
+      });
+    }
+    racks.push({ name, height, devices });
+  }
+  if (!racks.length) return null;
+
+  const zoom = Math.round(Number(raw.zoom) * 10) / 10;
+  return {
+    savedAt: typeof raw.savedAt === 'string' ? raw.savedAt : null,
+    zoom: Number.isFinite(zoom) ? Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom)) : 1,
+    racks,
+  };
+}
+
+// 用方案数据替换当前内容（内部 id 重新分配）
+function applyPlan(plan, rerender) {
+  state.racks = plan.racks.map(rack => ({
+    id: state.nextRackId++,
+    name: rack.name,
+    height: rack.height,
+    devices: rack.devices.map(dev => ({
+      id: state.nextDeviceId++,
+      name: dev.name,
+      uPos: dev.uPos,
+      uSize: dev.uSize,
+      color: dev.color,
+    })),
+  }));
+  state.zoom = plan.zoom;
+  updateZoomUI();
+  if (rerender !== false) measureAndRender();
+}
+
+function loadSavedPlan() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(SAVE_KEY);
+  } catch (_) {
+    _saveFailed = true;
+    return null;
+  }
+  if (!raw) return null;
+  try {
+    return normalizePlan(JSON.parse(raw));
+  } catch (_) {
+    return null;
+  }
+}
+
+// 立即保存到本机；失败时提示改用「导出方案」
+function saveNow(manual) {
+  clearTimeout(_saveTimer); // 取消排队中的自动保存，避免覆盖本次提示
+  if (_saveFailed) {
+    updateSaveHint('本机存储不可用，请用「导出方案」保存文件', true);
+    return false;
+  }
+  const sig = planSignature();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(planData(true)));
+  } catch (err) {
+    _saveFailed = true;
+    const reason = err && err.name === 'QuotaExceededError' ? '本机空间不足' : '浏览器禁止存储';
+    updateSaveHint('保存失败：' + reason + '，请用「导出方案」', true);
+    return false;
+  }
+  _lastSavedSig = sig;
+  updateSaveHint((manual ? '已保存 · ' : '已自动保存 · ') + timeText(new Date()), false);
+  if (manual) {
+    $saveHint.classList.add('flash');
+    setTimeout(() => $saveHint.classList.remove('flash'), 900);
+  }
+  return true;
+}
+
+// 内容变化后延迟保存，拖动设备时不会被反复写盘
+function scheduleSave() {
+  if (!_saveReady || _saveFailed) return;
+  if (planSignature() === _lastSavedSig) return;
+  clearTimeout(_saveTimer);
+  updateSaveHint('保存中…', false, 'saving');
+  _saveTimer = setTimeout(() => saveNow(false), 600);
+}
+
+function updateSaveHint(text, warn, extra) {
+  if (!$saveHint) return;
+  $saveHint.textContent = text;
+  $saveHint.classList.remove('flash');
+  $saveHint.classList.toggle('warn', !!warn);
+  $saveHint.classList.toggle('saving', !warn && extra === 'saving');
+}
+
+// 导出方案文件：备份 / 换设备继续编辑
+function savePlanFile() {
+  const blob = new Blob([JSON.stringify(planData(true), null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `机柜方案_${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  updateSaveHint('方案文件已导出');
+}
+
+function importPlanFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let plan = null;
+    try {
+      plan = normalizePlan(JSON.parse(String(reader.result)));
+    } catch (_) { /* 解析失败按无效文件处理 */ }
+    if (!plan) {
+      alert('这个文件不是有效的机柜方案。');
+      return;
+    }
+    const count = plan.racks.reduce((n, r) => n + r.devices.length, 0);
+    if (!confirm(`导入方案：${plan.racks.length} 个机柜 / ${count} 个设备，当前内容会被替换，确定继续？`)) return;
+    endCopyMode();
+    closeModal();
+    applyPlan(plan);
+    saveNow(false);
+    updateSaveHint('已导入方案文件');
+  };
+  reader.onerror = () => alert('读取文件失败，请重试。');
+  reader.readAsText(file);
+}
+
+function setupSave() {
+  if ($importFile) {
+    $importFile.addEventListener('change', () => {
+      const file = $importFile.files && $importFile.files[0];
+      importPlanFile(file);
+      $importFile.value = ''; // 允许再次导入同一个文件
+    });
+  }
+
+  // Ctrl / ⌘ + S 立即保存（存储不可用时退化为下载方案文件）
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 's') return;
+    e.preventDefault();
+    if (!saveNow(true)) savePlanFile();
+  });
+
+  // 关页面 / 切后台前把最后一次修改落盘
+  const flush = () => {
+    if (!_saveReady || _saveFailed) return;
+    if (planSignature() === _lastSavedSig) return;
+    clearTimeout(_saveTimer);
+    saveNow(false);
+  };
+  window.addEventListener('beforeunload', flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+  });
+}
 
 // ==================== 导出 ====================
 function exportImage() {
