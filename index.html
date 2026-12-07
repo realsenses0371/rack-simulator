@@ -564,6 +564,7 @@ body {
   box-sizing: border-box;
 }
 .copy-ghost.invalid { border-color: var(--danger); opacity: 0.55; }
+.copy-ghost.just-pasted { box-shadow: 0 0 0 3px rgba(88,166,255,0.65), 0 6px 24px rgba(0,0,0,0.45); }
 .copy-ghost .copy-ghost-label {
   font-size: 11px;
   line-height: 1;
@@ -616,6 +617,21 @@ body {
   transition: all 0.1s;
 }
 .copy-hint .copy-cancel:hover { border-color: var(--danger); color: var(--danger); }
+.copy-hint .copy-paste {
+  pointer-events: auto;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.copy-hint .copy-paste:hover { filter: brightness(1.12); }
+.copy-hint .copy-paste:active { transform: scale(0.96); }
+.copy-hint .copy-paste:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ===== 右侧 - 设置面板 ===== */
 .setting-group {
@@ -1126,8 +1142,9 @@ body {
 <!-- ===== 复制设备提示条 ===== -->
 <div class="copy-hint hidden" id="copyHint">
   <span>📋 复制「<b id="copyHintName"></b>」</span>
-  <span class="copy-hint-key">拖到任意机柜的位置放置 · 可连续放置 · Esc 退出</span>
+  <span class="copy-hint-key">点机柜里的位置粘贴 · 可一直粘贴 · Esc 退出</span>
   <span class="copy-hint-count" id="copyHintCount"></span>
+  <button class="copy-paste" id="copyPasteBtn" type="button" onclick="pasteOne()">粘贴一个</button>
   <button class="copy-cancel" type="button" onclick="endCopyMode()">取消</button>
 </div>
 
@@ -1208,6 +1225,7 @@ const $sumTotal = document.getElementById('sumTotal');
 const $copyHint = document.getElementById('copyHint');
 const $copyHintName = document.getElementById('copyHintName');
 const $copyHintCount = document.getElementById('copyHintCount');
+const $copyPasteBtn = document.getElementById('copyPasteBtn');
 const $saveHint = document.getElementById('saveHint');
 const $importFile = document.getElementById('importFile');
 
@@ -1217,6 +1235,7 @@ let _dragState = null; // { rack, dev, block, body, startY, offsetY, isDragging,
 // 复制设备状态：{ rackId, dev, ghost, targetRackId, target, lastX, lastY, downX, downY, downInRack, moved, gestureType, downOnCopy }
 let _copyState = null;
 let _copyCount = 0; // 本轮复制模式已放置的副本数
+let _lastPlaceAt = 0; // 上次粘贴的时间点，用于去重 pointerup / click
 
 // 左侧面板拖拽 / 手机端点选
 let _paletteSize = 1;
@@ -1518,7 +1537,7 @@ function buildDeviceBlock(rack, dev) {
   block.innerHTML = arrowsHTML + `
     <span class="dev-name" style="font-size:${nameSize}px">${escapeHTML(dev.name)}</span>
     ${showSizeLabel ? `<span class="dev-size-label" style="font-size:${Math.max(7, nameSize - 2)}px">${dev.uSize}U</span>` : ''}
-    <button class="dev-copy" title="复制此设备：按住拖到目标位置，或点一下再到机柜里点目标位置"
+    <button class="dev-copy" title="复制此设备：点一下，然后在机柜里点位置粘贴，可连续粘贴"
       style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${copyRight}px;">${copyIcon}</button>
     <button class="dev-delete" title="删除该设备"
       style="width:${btnSize}px;height:${btnSize}px;top:${btnTop}px;right:${btnRight}px;font-size:${btnSize - 6}px">×</button>
@@ -2015,6 +2034,8 @@ function setupCopyMode() {
     _copyState.downInRack = !!rackBodyAt(e.clientX, e.clientY);
     _copyState.gestureType = e.pointerType || 'mouse';
     _copyState.downOnCopy = !!(e.target.closest && e.target.closest('.dev-copy'));
+    // 点提示条上的按钮时不改动预览，免得预览闪一下消失
+    if (e.target.closest && e.target.closest('.copy-hint')) return;
     updateCopyPreview(e.clientX, e.clientY);
   }, true);
 
@@ -2045,7 +2066,25 @@ function setupCopyMode() {
     updateCopyPreview(e.clientX, e.clientY);
     if (_copyState && _copyState.target !== null) {
       placeCopy(_copyState.targetRackId, _copyState.target);
+      _lastPlaceAt = performance.now();
     }
+  });
+
+  // 兜底：某些浏览器/输入法下 pointerup 可能被吞掉，click 里再补一次粘贴
+  document.addEventListener('click', (e) => {
+    if (!_copyState) return;
+    if (e.target.closest && (e.target.closest('button') || e.target.closest('#modalOverlay'))) return;
+    if (performance.now() - _lastPlaceAt < 400) return; // 同一次点击已经在 pointerup 里放过了
+    const body = rackBodyAt(e.clientX, e.clientY);
+    if (!body) return;
+    const rack = getRack(parseInt(body.dataset.rackId, 10));
+    if (!rack) return;
+    const maxU = Math.max(1, rack.height - _copyState.dev.uSize + 1);
+    const u = Math.max(1, Math.min(maxU, uFromY(body, e.clientY, rack)));
+    const target = findNearestFreePos(rack, u, _copyState.dev.uSize);
+    if (target === null) { shakeElement(body); return; }
+    placeCopy(rack.id, target);
+    _lastPlaceAt = performance.now();
   });
 
   // 滚动 / 尺寸变化时重新对齐预览
@@ -2120,6 +2159,7 @@ function startCopyMode(rackId, dev) {
     const r = srcEl.getBoundingClientRect();
     updateCopyPreview(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2));
   }
+  updateCopyPasteBtn();
 }
 
 function endCopyMode() {
@@ -2132,6 +2172,7 @@ function endCopyMode() {
   document.querySelectorAll('.rack-body.copy-mode').forEach(b => b.classList.remove('copy-mode'));
   document.querySelectorAll('.device-block.copy-source').forEach(b => b.classList.remove('copy-source'));
   setHover(null, null, null);
+  if ($copyPasteBtn) $copyPasteBtn.disabled = true;
 }
 
 function updateCopyPreview(clientX, clientY) {
@@ -2209,8 +2250,50 @@ function placeCopy(rackId, uPos) {
 
   // 保持复制模式，方便连续放置相同的设备
   _copyCount += 1;
-  $copyHintCount.textContent = `已放置 ${_copyCount} 个`;
+  $copyHintCount.textContent = `已粘贴 ${_copyCount} 个`;
   updateCopyPreview(_copyState.lastX, _copyState.lastY);
+  updateCopyPasteBtn();
+}
+
+// 「粘贴一个」：不用瞄准位置，直接放到当前机柜最近的空位；满了就换下一个机柜
+function pasteOne() {
+  if (!_copyState) return;
+  const st = _copyState;
+  const order = [st.targetRackId];
+  state.racks.forEach(r => { if (r.id !== st.targetRackId) order.push(r.id); });
+
+  for (const id of order) {
+    const rack = getRack(id);
+    if (!rack) continue;
+    const midU = Math.max(1, Math.round((rack.height - st.dev.uSize) / 2) + 1);
+    const startU = (rack.id === st.targetRackId && st.target) ? st.target : midU;
+    const u = findNearestFreePos(rack, startU, st.dev.uSize);
+    if (u !== null) {
+      placeCopy(rack.id, u);
+      _lastPlaceAt = performance.now();
+      if (st.ghost) {
+        st.ghost.classList.add('just-pasted');
+        setTimeout(() => st.ghost && st.ghost.classList.remove('just-pasted'), 300);
+      }
+      return;
+    }
+  }
+
+  // 所有机柜都放不下了
+  $copyHintCount.textContent = '所有机柜都放满了';
+  const body = rackBodyOf(st.targetRackId) || rackBodyOf(state.racks[0].id);
+  if (body) shakeElement(body);
+}
+
+// 机柜都满的时候禁用「粘贴一个」
+function updateCopyPasteBtn() {
+  if (!$copyPasteBtn) return;
+  if (!_copyState) { $copyPasteBtn.disabled = true; return; }
+  const { uSize } = _copyState.dev;
+  $copyPasteBtn.disabled = !state.racks.some(rack => {
+    const midU = Math.max(1, Math.round((rack.height - uSize) / 2) + 1);
+    return findNearestFreePos(rack, midU, uSize) !== null;
+  });
 }
 
 // ==================== 统计 ====================
@@ -2426,8 +2509,16 @@ $modalOverlay.addEventListener('click', (e) => {
   if (e.target === $modalOverlay) closeModal();
 });
 
-// ESC 关闭弹窗 / 退出复制模式
+// ESC 关闭弹窗 / 退出复制模式；复制模式下回车＝粘贴一个
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && _copyState && $modalOverlay.classList.contains('hidden')) {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      e.preventDefault();
+      pasteOne();
+      return;
+    }
+  }
   if (e.key !== 'Escape') return;
   if (!$modalOverlay.classList.contains('hidden')) {
     closeModal();
